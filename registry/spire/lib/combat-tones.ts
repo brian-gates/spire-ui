@@ -44,3 +44,20 @@ const fmt = new Intl.NumberFormat("en-US");
 
 /** A whole number with thousands separators ("1,204"). */
 export const formatAmount = (v: number): string => fmt.format(v);
+
+/**
+ * An amount in at most four characters, for tight spots like a round's totals: as is under 1,000, then one
+ * decimal ("1.1k", "9.9k"), then whole thousands ("12k", "999k"), then millions the same way ("1.2M").
+ */
+export function compactAmount(v: number): string {
+  const n = Math.round(Number.isFinite(v) ? v : 0);
+  const a = Math.abs(n);
+  const sign = n < 0 ? "-" : "";
+  const unit = (x: number, suffix: string) => {
+    const tenths = Math.round(x * 10) / 10;
+    return tenths < 10 ? `${sign}${String(tenths)}${suffix}` : `${sign}${Math.round(x)}${suffix}`;
+  };
+  if (a < 1000) return String(n);
+  if (a < 999_500) return unit(a / 1000, "k");
+  return unit(a / 1_000_000, "M");
+}

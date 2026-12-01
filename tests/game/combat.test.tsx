@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { clampFraction, formatAmount } from "../../registry/spire/lib/combat-tones";
+import { clampFraction, compactAmount, formatAmount } from "../../registry/spire/lib/combat-tones";
 import { StatTile, StatTiles } from "../../registry/spire/game/stat-tile";
 import { SourceBar } from "../../registry/spire/game/source-bar";
 import { RoundCard } from "../../registry/spire/game/round-card";
@@ -81,6 +81,79 @@ describe("RoundCard", () => {
     const split = screen.getByRole("img", { name: "No damage" });
     expect(split.children.length).toBe(0);
     expect(screen.queryByRole("list")).toBeNull();
+  });
+});
+
+describe("compactAmount", () => {
+  it("keeps four characters at most", () => {
+    expect([0, 7, 999, 1000, 1049, 1050, 1149, 9949, 9950, 12_345, 999_499, 999_500, 1_250_000, 12_600_000].map(compactAmount)).toEqual([
+      "0", "7", "999", "1k", "1k", "1.1k", "1.1k", "9.9k", "10k", "12k", "999k", "1M", "1.3M", "13M",
+    ]);
+    expect(compactAmount(-1500)).toBe("-1.5k");
+    expect(compactAmount(Number.NaN)).toBe("0");
+  });
+});
+
+describe("RoundCard with a scale", () => {
+  const halves = (split: HTMLElement) =>
+    [...split.children].map((side) => ({ side: (side as HTMLElement).dataset.side, width: ((side.firstElementChild as HTMLElement | null)?.style.width ?? null) }));
+  it("puts taken left and dealt right of the line, each against its own biggest round", () => {
+    render(<RoundCard round={3} dealt={79} taken={11} scale={{ dealt: 154, taken: 24 }} />);
+    const split = screen.getByRole("img");
+    expect(halves(split)).toEqual([
+      { side: "taken", width: `${(11 / 24) * 100}%` },
+      { side: "dealt", width: `${(79 / 154) * 100}%` },
+    ]);
+    expect(split.getAttribute("aria-label")).toBe("Dealt 51% of the most dealt in a round, taken 46% of the most taken");
+    // The line sits where the scales meet: 24 to 154, the same damage per pixel on both sides.
+    expect(split.style.gridTemplateColumns).toBe("24fr 154fr");
+    // The totals read in the bar's order: taken, then dealt.
+    expect(screen.getByRole("heading").closest("section")!.textContent).toContain("11 taken·79 dealt");
+    // The dealt number sits in a fixed-width, left-aligned slot so the dot doesn't move with it.
+    const slot = screen.getByRole("heading").closest("section")!.querySelector("[data-slot=round-dealt]")!;
+    expect(slot.className).toContain("min-w-[9.5ch]");
+    expect(slot.className).toContain("text-left");
+    cleanup();
+    render(<RoundCard round={9} dealt={1234} taken={8} scale={{ dealt: 1234, taken: 24 }} />);
+    expect(screen.getByRole("heading").closest("section")!.textContent).toContain("8 taken·1.2k dealt");
+  });
+  it("leaves a side empty when nothing went that way, and fills the biggest round's half", () => {
+    render(<RoundCard round={6} dealt={154} taken={0} scale={{ dealt: 154, taken: 24 }} />);
+    expect(halves(screen.getByRole("img"))).toEqual([
+      { side: "taken", width: null },
+      { side: "dealt", width: "100%" },
+    ]);
+  });
+  it("caps a side at its half and survives a zero scale", () => {
+    render(<RoundCard round={1} dealt={50} taken={5} scale={{ dealt: 20, taken: 0 }} />);
+    const split = screen.getByRole("img");
+    expect(halves(split).map((h) => h.width)).toEqual(["100%", "100%"]);
+    expect(split.style.gridTemplateColumns).toBe("1fr 20fr");
+  });
+  it("never labels a drawn sliver 0%", () => {
+    render(<RoundCard round={4} dealt={1} taken={0} scale={{ dealt: 300, taken: 10 }} />);
+    expect(screen.getByRole("img").getAttribute("aria-label")).toBe("Dealt 1% of the most dealt in a round, taken 0% of the most taken");
+  });
+  it("says no damage for an empty round", () => {
+    render(<RoundCard round={9} dealt={0} taken={0} scale={{ dealt: 10, taken: 10 }} />);
+    expect(screen.getByRole("img", { name: "No damage" })).toBeTruthy();
+  });
+});
+
+describe("RoundCard collapsing", () => {
+  it("with onToggle the heading is a button that hides the rows while closed", () => {
+    let toggled = 0;
+    const { rerender } = render(
+      <RoundCard round={2} dealt={3} taken={0} onToggle={() => toggled++} open bodyId="r2"><LogRow amount="3">Strike</LogRow></RoundCard>,
+    );
+    const button = screen.getByRole("button", { name: /Round 2/ });
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(button.getAttribute("aria-controls")).toBe("r2");
+    button.click();
+    expect(toggled).toBe(1);
+    rerender(<RoundCard round={2} dealt={3} taken={0} onToggle={() => toggled++} open={false} bodyId="r2"><LogRow amount="3">Strike</LogRow></RoundCard>);
+    expect(screen.getByRole("button", { name: /Round 2/ }).getAttribute("aria-expanded")).toBe("false");
+    expect((document.getElementById("r2") as HTMLElement).hidden).toBe(true);
   });
 });
 
