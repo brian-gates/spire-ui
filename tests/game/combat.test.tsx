@@ -84,6 +84,52 @@ describe("RoundCard", () => {
   });
 });
 
+describe("RoundCard with a scale", () => {
+  const halves = (split: HTMLElement) =>
+    [...split.children].map((side) => ({ side: (side as HTMLElement).dataset.side, width: ((side.firstElementChild as HTMLElement | null)?.style.width ?? null) }));
+  it("puts dealt left and taken right of the centre, each against its own biggest round", () => {
+    render(<RoundCard round={3} dealt={79} taken={11} scale={{ dealt: 154, taken: 24 }} />);
+    const split = screen.getByRole("img");
+    expect(halves(split)).toEqual([
+      { side: "dealt", width: `${(79 / 154) * 100}%` },
+      { side: "taken", width: `${(11 / 24) * 100}%` },
+    ]);
+    expect(split.getAttribute("aria-label")).toBe("Dealt 51% of the most dealt in a round, taken 46% of the most taken");
+  });
+  it("leaves a side empty when nothing went that way, and fills the biggest round's half", () => {
+    render(<RoundCard round={6} dealt={154} taken={0} scale={{ dealt: 154, taken: 24 }} />);
+    expect(halves(screen.getByRole("img"))).toEqual([
+      { side: "dealt", width: "100%" },
+      { side: "taken", width: null },
+    ]);
+  });
+  it("caps a side at its half and survives a zero scale", () => {
+    render(<RoundCard round={1} dealt={50} taken={5} scale={{ dealt: 20, taken: 0 }} />);
+    expect(halves(screen.getByRole("img")).map((h) => h.width)).toEqual(["100%", "100%"]);
+  });
+  it("says no damage for an empty round", () => {
+    render(<RoundCard round={9} dealt={0} taken={0} scale={{ dealt: 10, taken: 10 }} />);
+    expect(screen.getByRole("img", { name: "No damage" })).toBeTruthy();
+  });
+});
+
+describe("RoundCard collapsing", () => {
+  it("with onToggle the heading is a button that hides the rows while closed", () => {
+    let toggled = 0;
+    const { rerender } = render(
+      <RoundCard round={2} dealt={3} taken={0} onToggle={() => toggled++} open bodyId="r2"><LogRow amount="3">Strike</LogRow></RoundCard>,
+    );
+    const button = screen.getByRole("button", { name: /Round 2/ });
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(button.getAttribute("aria-controls")).toBe("r2");
+    button.click();
+    expect(toggled).toBe(1);
+    rerender(<RoundCard round={2} dealt={3} taken={0} onToggle={() => toggled++} open={false} bodyId="r2"><LogRow amount="3">Strike</LogRow></RoundCard>);
+    expect(screen.getByRole("button", { name: /Round 2/ }).getAttribute("aria-expanded")).toBe("false");
+    expect((document.getElementById("r2") as HTMLElement).hidden).toBe(true);
+  });
+});
+
 describe("LogRow", () => {
   it("lays out icon | text | amount | bar with the bar in its own cell", () => {
     render(<ol><LogRow amount="11 saved" tone="saved" fraction={1} icon={<svg data-testid="i" />}>Twig Slime (M)</LogRow></ol>);
