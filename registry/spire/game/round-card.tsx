@@ -112,10 +112,10 @@ export function RoundCard(props: {
       {scale ? (
         <div data-slot="round-split" data-scaled="" role="img" aria-label={label} className="mb-1.5 grid h-2 gap-0.5" style={{ gridTemplateColumns: `${takenScale}fr ${dealtScale}fr` }}>
           <div data-side="taken" className="flex justify-end overflow-hidden rounded-l-full bg-spire-bg">
-            {takenHalf > 0 && <div className="h-full bg-spire-taken" style={{ width: `${takenHalf * 100}%` }} />}
+            {takenHalf > 0 && <div className="h-full rounded-l-full bg-spire-taken" style={{ width: `${takenHalf * 100}%` }} />}
           </div>
           <div data-side="dealt" className="flex overflow-hidden rounded-r-full bg-spire-bg">
-            {dealtHalf > 0 && <div className="h-full bg-spire-dealt" style={{ width: `${dealtHalf * 100}%` }} />}
+            {dealtHalf > 0 && <div className="h-full rounded-r-full bg-spire-dealt" style={{ width: `${dealtHalf * 100}%` }} />}
           </div>
         </div>
       ) : (
