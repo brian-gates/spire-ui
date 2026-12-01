@@ -107,6 +107,10 @@ describe("RoundCard with a scale", () => {
     render(<RoundCard round={1} dealt={50} taken={5} scale={{ dealt: 20, taken: 0 }} />);
     expect(halves(screen.getByRole("img")).map((h) => h.width)).toEqual(["100%", "100%"]);
   });
+  it("never labels a drawn sliver 0%", () => {
+    render(<RoundCard round={4} dealt={1} taken={0} scale={{ dealt: 300, taken: 10 }} />);
+    expect(screen.getByRole("img").getAttribute("aria-label")).toBe("Dealt 1% of the most dealt in a round, taken 0% of the most taken");
+  });
   it("says no damage for an empty round", () => {
     render(<RoundCard round={9} dealt={0} taken={0} scale={{ dealt: 10, taken: 10 }} />);
     expect(screen.getByRole("img", { name: "No damage" })).toBeTruthy();

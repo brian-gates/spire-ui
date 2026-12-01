@@ -49,11 +49,13 @@ export function RoundCard(props: {
   const half = (v: number, of: number) => (v > 0 ? Math.min(1, v / Math.max(1, of)) : 0);
   const dealtHalf = scale ? half(dealt, scale.dealt) : 0;
   const takenHalf = scale ? half(taken, scale.taken) : 0;
+  // A drawn sliver never reads as 0%.
+  const pct = (f: number) => (f > 0 ? Math.max(1, Math.round(f * 100)) : 0);
   const label =
     total === 0
       ? "No damage"
       : scale
-        ? `Dealt ${Math.round(dealtHalf * 100)}% of the most dealt in a round, taken ${Math.round(takenHalf * 100)}% of the most taken`
+        ? `Dealt ${pct(dealtHalf)}% of the most dealt in a round, taken ${pct(takenHalf)}% of the most taken`
         : `Dealt ${Math.round(dealtPct)}%, taken ${Math.round(takenPct)}%`;
   const totals = (
     <span className={cn("font-spire-display text-sm tabular-nums", onToggle && "font-normal")}>
