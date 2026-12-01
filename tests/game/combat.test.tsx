@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { clampFraction, formatAmount } from "../../registry/spire/lib/combat-tones";
+import { clampFraction, compactAmount, formatAmount } from "../../registry/spire/lib/combat-tones";
 import { StatTile, StatTiles } from "../../registry/spire/game/stat-tile";
 import { SourceBar } from "../../registry/spire/game/source-bar";
 import { RoundCard } from "../../registry/spire/game/round-card";
@@ -84,6 +84,16 @@ describe("RoundCard", () => {
   });
 });
 
+describe("compactAmount", () => {
+  it("keeps four characters at most", () => {
+    expect([0, 7, 999, 1000, 1049, 1050, 1149, 9949, 9950, 12_345, 999_499, 999_500, 1_250_000, 12_600_000].map(compactAmount)).toEqual([
+      "0", "7", "999", "1k", "1k", "1.1k", "1.1k", "9.9k", "10k", "12k", "999k", "1M", "1.3M", "13M",
+    ]);
+    expect(compactAmount(-1500)).toBe("-1.5k");
+    expect(compactAmount(Number.NaN)).toBe("0");
+  });
+});
+
 describe("RoundCard with a scale", () => {
   const halves = (split: HTMLElement) =>
     [...split.children].map((side) => ({ side: (side as HTMLElement).dataset.side, width: ((side.firstElementChild as HTMLElement | null)?.style.width ?? null) }));
@@ -103,6 +113,9 @@ describe("RoundCard with a scale", () => {
     const slot = screen.getByRole("heading").closest("section")!.querySelector("[data-slot=round-dealt]")!;
     expect(slot.className).toContain("min-w-[9.5ch]");
     expect(slot.className).toContain("text-left");
+    cleanup();
+    render(<RoundCard round={9} dealt={1234} taken={8} scale={{ dealt: 1234, taken: 24 }} />);
+    expect(screen.getByRole("heading").closest("section")!.textContent).toContain("8 taken·1.2k dealt");
   });
   it("leaves a side empty when nothing went that way, and fills the biggest round's half", () => {
     render(<RoundCard round={6} dealt={154} taken={0} scale={{ dealt: 154, taken: 24 }} />);

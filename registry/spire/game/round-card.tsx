@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "../lib/cn";
-import { formatAmount } from "../lib/combat-tones";
+import { compactAmount, formatAmount } from "../lib/combat-tones";
 
 export type HeadingLevel = 2 | 3 | 4 | 5 | 6;
 
@@ -67,10 +67,10 @@ export function RoundCard(props: {
     <span className={cn("font-spire-display text-sm tabular-nums", onToggle && "font-normal")}>
       {scale ? (
         <>
-          <span className="text-spire-taken">{formatAmount(taken)} taken</span>
+          <span className="text-spire-taken">{compactAmount(taken)} taken</span>
           <span aria-hidden className="px-1.5 text-spire-muted">·</span>
           {/* A slot as wide as "999 dealt", so the dot and the taken number stay put from round to round. */}
-          <span data-slot="round-dealt" className="inline-block min-w-[9.5ch] text-left text-spire-dealt">{formatAmount(dealt)} dealt</span>
+          <span data-slot="round-dealt" className="inline-block min-w-[9.5ch] text-left text-spire-dealt">{compactAmount(dealt)} dealt</span>
         </>
       ) : (
         <>
