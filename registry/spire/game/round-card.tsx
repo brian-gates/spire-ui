@@ -14,9 +14,9 @@ export type HeadingLevel = 2 | 3 | 4 | 5 | 6;
  * `bodyId`) with a chevron, and the rows are `hidden` while `open` is false. Without it the card is as ever.
  *
  * Without `scale` the bar fills the card and is split by the round's dealt and taken shares. With `scale`
- * (the fight's biggest dealt and biggest taken round, say) it is two bars from a line instead, dealt to the
- * left and taken to the right. The line sits where the two scales meet (154 dealt vs 24 taken puts it 87% of
- * the way across), so both sides are drawn at the same damage per pixel and the line lines up in every round.
+ * (the fight's biggest dealt and biggest taken round, say) it is two bars from a line instead, taken to the
+ * left and dealt to the right, like negative and positive. The line sits where the two scales meet (24 taken
+ * vs 154 dealt puts it 13% of the way across), so both sides are drawn at the same damage per pixel and the line lines up in every round.
  */
 export function RoundCard(props: {
   round: number;
@@ -34,7 +34,7 @@ export function RoundCard(props: {
   open?: boolean;
   /** The id of the rows list, so the heading button can name what it controls. */
   bodyId?: string;
-  /** What each side's full length stands for (dealt left of the line, taken right); also where the line sits. */
+  /** What each side's full length stands for (taken left of the line, dealt right); also where the line sits. */
   scale?: { dealt: number; taken: number };
 }) {
   const { round, children, headingLevel = 3, title, className, onToggle, bodyId } = props;
@@ -99,12 +99,12 @@ export function RoundCard(props: {
         </div>
       )}
       {scale ? (
-        <div data-slot="round-split" data-scaled="" role="img" aria-label={label} className="mb-1.5 grid h-2 gap-0.5" style={{ gridTemplateColumns: `${dealtScale}fr ${takenScale}fr` }}>
-          <div data-side="dealt" className="flex justify-end overflow-hidden rounded-l-full bg-spire-bg">
-            {dealtHalf > 0 && <div className="h-full bg-spire-dealt" style={{ width: `${dealtHalf * 100}%` }} />}
-          </div>
-          <div data-side="taken" className="flex overflow-hidden rounded-r-full bg-spire-bg">
+        <div data-slot="round-split" data-scaled="" role="img" aria-label={label} className="mb-1.5 grid h-2 gap-0.5" style={{ gridTemplateColumns: `${takenScale}fr ${dealtScale}fr` }}>
+          <div data-side="taken" className="flex justify-end overflow-hidden rounded-l-full bg-spire-bg">
             {takenHalf > 0 && <div className="h-full bg-spire-taken" style={{ width: `${takenHalf * 100}%` }} />}
+          </div>
+          <div data-side="dealt" className="flex overflow-hidden rounded-r-full bg-spire-bg">
+            {dealtHalf > 0 && <div className="h-full bg-spire-dealt" style={{ width: `${dealtHalf * 100}%` }} />}
           </div>
         </div>
       ) : (

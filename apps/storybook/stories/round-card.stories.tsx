@@ -29,7 +29,7 @@ export const Empty: Story = {};
 export const NoDamage: Story = { args: { dealt: 0, taken: 0 } };
 export const AllDealt: Story = { args: { round: 1, dealt: 42, taken: 0 } };
 export const Phone: Story = { ...WithRows, decorators: [(Story) => <div className="w-[366px]"><Story /></div>] };
-/** A fight's rounds against its biggest dealt and taken round: dealt left of the line, taken right, at one damage per pixel. */
+/** A fight's rounds against its biggest dealt and taken round: taken left of the line, dealt right, at one damage per pixel. */
 export const ScaledFight: Story = {
   render: () => {
     const rounds = [[93, 0], [52, 0], [79, 11], [59, 15], [41, 24], [154, 15], [101, 0], [20, 0]] as const;

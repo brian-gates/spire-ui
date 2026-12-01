@@ -314,7 +314,7 @@ export const COMPONENTS: ComponentDoc[] = [
     ),
   },
   {
-    slug: "round-card", name: "RoundCard", summary: "One combat round: its heading, dealt and taken totals, a bar split by their shares (or, with `scale`, dealt and taken either side of a line placed by the fight's biggest round each way), then its lines. `onToggle` makes it collapsible.",
+    slug: "round-card", name: "RoundCard", summary: "One combat round: its heading, dealt and taken totals, a bar split by their shares (or, with `scale`, taken and dealt either side of a line placed by the fight's biggest round each way), then its lines. `onToggle` makes it collapsible.",
     usage: `<RoundCard round={2} dealt={3} taken={15}>\n  <LogRow amount="8" tone="taken" fraction={8 / 11}>Leaf Slime (M)</LogRow>\n</RoundCard>`,
     Demo: () => (
       <RoundCard round={2} dealt={3} taken={15}>
