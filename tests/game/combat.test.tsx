@@ -99,6 +99,10 @@ describe("RoundCard with a scale", () => {
     expect(split.style.gridTemplateColumns).toBe("24fr 154fr");
     // The totals read in the bar's order: taken, then dealt.
     expect(screen.getByRole("heading").closest("section")!.textContent).toContain("11 taken·79 dealt");
+    // The dealt number sits in a fixed-width, left-aligned slot so the dot doesn't move with it.
+    const slot = screen.getByRole("heading").closest("section")!.querySelector("[data-slot=round-dealt]")!;
+    expect(slot.className).toContain("min-w-[9.5ch]");
+    expect(slot.className).toContain("text-left");
   });
   it("leaves a side empty when nothing went that way, and fills the biggest round's half", () => {
     render(<RoundCard round={6} dealt={154} taken={0} scale={{ dealt: 154, taken: 24 }} />);

@@ -69,7 +69,8 @@ export function RoundCard(props: {
         <>
           <span className="text-spire-taken">{formatAmount(taken)} taken</span>
           <span aria-hidden className="px-1.5 text-spire-muted">·</span>
-          <span className="text-spire-dealt">{formatAmount(dealt)} dealt</span>
+          {/* A slot as wide as "999 dealt", so the dot and the taken number stay put from round to round. */}
+          <span data-slot="round-dealt" className="inline-block min-w-[9.5ch] text-left text-spire-dealt">{formatAmount(dealt)} dealt</span>
         </>
       ) : (
         <>
