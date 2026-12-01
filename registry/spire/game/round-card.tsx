@@ -16,7 +16,8 @@ export type HeadingLevel = 2 | 3 | 4 | 5 | 6;
  * Without `scale` the bar fills the card and is split by the round's dealt and taken shares. With `scale`
  * (the fight's biggest dealt and biggest taken round, say) it is two bars from a line instead, taken to the
  * left and dealt to the right, like negative and positive. The line sits where the two scales meet (24 taken
- * vs 154 dealt puts it 13% of the way across), so both sides are drawn at the same damage per pixel and the line lines up in every round.
+ * vs 154 dealt puts it 13% of the way across), so both sides are drawn at the same damage per pixel and the
+ * line lines up in every round. The totals then read "taken · dealt", in the bar's order.
  */
 export function RoundCard(props: {
   round: number;
@@ -64,9 +65,19 @@ export function RoundCard(props: {
         : `Dealt ${Math.round(dealtPct)}%, taken ${Math.round(takenPct)}%`;
   const totals = (
     <span className={cn("font-spire-display text-sm tabular-nums", onToggle && "font-normal")}>
-      <span className="text-spire-dealt">{formatAmount(dealt)} dealt</span>
-      <span aria-hidden className="px-1.5 text-spire-muted">·</span>
-      <span className="text-spire-taken">{formatAmount(taken)} taken</span>
+      {scale ? (
+        <>
+          <span className="text-spire-taken">{formatAmount(taken)} taken</span>
+          <span aria-hidden className="px-1.5 text-spire-muted">·</span>
+          <span className="text-spire-dealt">{formatAmount(dealt)} dealt</span>
+        </>
+      ) : (
+        <>
+          <span className="text-spire-dealt">{formatAmount(dealt)} dealt</span>
+          <span aria-hidden className="px-1.5 text-spire-muted">·</span>
+          <span className="text-spire-taken">{formatAmount(taken)} taken</span>
+        </>
+      )}
     </span>
   );
   return (

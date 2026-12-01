@@ -97,6 +97,8 @@ describe("RoundCard with a scale", () => {
     expect(split.getAttribute("aria-label")).toBe("Dealt 51% of the most dealt in a round, taken 46% of the most taken");
     // The line sits where the scales meet: 24 to 154, the same damage per pixel on both sides.
     expect(split.style.gridTemplateColumns).toBe("24fr 154fr");
+    // The totals read in the bar's order: taken, then dealt.
+    expect(screen.getByRole("heading").closest("section")!.textContent).toContain("11 taken·79 dealt");
   });
   it("leaves a side empty when nothing went that way, and fills the biggest round's half", () => {
     render(<RoundCard round={6} dealt={154} taken={0} scale={{ dealt: 154, taken: 24 }} />);
