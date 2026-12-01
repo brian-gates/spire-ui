@@ -14,8 +14,9 @@ export type HeadingLevel = 2 | 3 | 4 | 5 | 6;
  * `bodyId`) with a chevron, and the rows are `hidden` while `open` is false. Without it the card is as ever.
  *
  * Without `scale` the bar fills the card and is split by the round's dealt and taken shares. With `scale`
- * (the fight's biggest dealt and biggest taken round, say) it is two bars from a centre line instead, dealt
- * to the left and taken to the right, each against its own scale, so a fight's rounds show their size.
+ * (the fight's biggest dealt and biggest taken round, say) it is two bars from a line instead, dealt to the
+ * left and taken to the right. The line sits where the two scales meet (154 dealt vs 24 taken puts it 87% of
+ * the way across), so both sides are drawn at the same damage per pixel and the line lines up in every round.
  */
 export function RoundCard(props: {
   round: number;
@@ -33,7 +34,7 @@ export function RoundCard(props: {
   open?: boolean;
   /** The id of the rows list, so the heading button can name what it controls. */
   bodyId?: string;
-  /** What a full half stands for: dealt to the left of the centre line, taken to the right. */
+  /** What each side's full length stands for (dealt left of the line, taken right); also where the line sits. */
   scale?: { dealt: number; taken: number };
 }) {
   const { round, children, headingLevel = 3, title, className, onToggle, bodyId } = props;
@@ -45,10 +46,14 @@ export function RoundCard(props: {
   const dealtPct = total > 0 ? (dealt / total) * 100 : 0;
   const takenPct = total > 0 ? 100 - dealtPct : 0;
   const scale = props.scale ?? null;
-  // Each side's share of its half, against its own scale (at most all of it).
-  const half = (v: number, of: number) => (v > 0 ? Math.min(1, v / Math.max(1, of)) : 0);
-  const dealtHalf = scale ? half(dealt, scale.dealt) : 0;
-  const takenHalf = scale ? half(taken, scale.taken) : 0;
+  // Each side's share of its track, against its own scale (at most all of it); the tracks are sized by the
+  // scales, so both sides are drawn at the same damage per pixel.
+  const side = (v: number) => (Number.isFinite(v) && v > 0 ? v : 0);
+  const dealtScale = Math.max(1, side(scale?.dealt ?? 0));
+  const takenScale = Math.max(1, side(scale?.taken ?? 0));
+  const half = (v: number, of: number) => (v > 0 ? Math.min(1, v / of) : 0);
+  const dealtHalf = scale ? half(dealt, dealtScale) : 0;
+  const takenHalf = scale ? half(taken, takenScale) : 0;
   // A drawn sliver never reads as 0%.
   const pct = (f: number) => (f > 0 ? Math.max(1, Math.round(f * 100)) : 0);
   const label =
@@ -94,7 +99,7 @@ export function RoundCard(props: {
         </div>
       )}
       {scale ? (
-        <div data-slot="round-split" data-scaled="" role="img" aria-label={label} className="mb-1.5 grid h-2 grid-cols-2 gap-0.5">
+        <div data-slot="round-split" data-scaled="" role="img" aria-label={label} className="mb-1.5 grid h-2 gap-0.5" style={{ gridTemplateColumns: `${dealtScale}fr ${takenScale}fr` }}>
           <div data-side="dealt" className="flex justify-end overflow-hidden rounded-l-full bg-spire-bg">
             {dealtHalf > 0 && <div className="h-full bg-spire-dealt" style={{ width: `${dealtHalf * 100}%` }} />}
           </div>

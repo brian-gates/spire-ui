@@ -95,6 +95,8 @@ describe("RoundCard with a scale", () => {
       { side: "taken", width: `${(11 / 24) * 100}%` },
     ]);
     expect(split.getAttribute("aria-label")).toBe("Dealt 51% of the most dealt in a round, taken 46% of the most taken");
+    // The line sits where the scales meet: 154 to 24, the same damage per pixel on both sides.
+    expect(split.style.gridTemplateColumns).toBe("154fr 24fr");
   });
   it("leaves a side empty when nothing went that way, and fills the biggest round's half", () => {
     render(<RoundCard round={6} dealt={154} taken={0} scale={{ dealt: 154, taken: 24 }} />);
@@ -105,7 +107,9 @@ describe("RoundCard with a scale", () => {
   });
   it("caps a side at its half and survives a zero scale", () => {
     render(<RoundCard round={1} dealt={50} taken={5} scale={{ dealt: 20, taken: 0 }} />);
-    expect(halves(screen.getByRole("img")).map((h) => h.width)).toEqual(["100%", "100%"]);
+    const split = screen.getByRole("img");
+    expect(halves(split).map((h) => h.width)).toEqual(["100%", "100%"]);
+    expect(split.style.gridTemplateColumns).toBe("20fr 1fr");
   });
   it("never labels a drawn sliver 0%", () => {
     render(<RoundCard round={4} dealt={1} taken={0} scale={{ dealt: 300, taken: 10 }} />);
