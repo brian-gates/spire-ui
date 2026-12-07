@@ -348,6 +348,7 @@ export async function mapIds(index: PckIndex, read: (e: PckEntry) => Promise<Buf
 
   for (const f of [...characterItems(index.entries.map((e) => e.path)), ...FIXED]) {
     if (!want.has(f.kind)) continue;
+    // Slugs become file names (`<slug>@<w>.webp`), so the dots in fixed ids (UI.LIBRARY.TICKBOX) become underscores.
     const slug = f.id.slice(f.id.indexOf(".") + 1).toLowerCase().replaceAll(".", "_");
     const title = f.title ? (await loc(f.title[0]))?.get(f.title[1]) : undefined;
     const description = f.description ? (await loc(f.description[0]))?.get(f.description[1]) : undefined;
