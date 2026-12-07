@@ -55,7 +55,7 @@ describe.skipIf(!pck || !dll)("real game install (local only)", () => {
     expect(ids.get("UI.CARD_BANNER.RARE")!.texture!.margin).toBeDefined();
     const layout = await readCardLayout(index, read);
     expect(layout).toMatchObject({ w: 300, h: 422 });
-    for (const k of ["portrait", "portraitBorder", "banner", "title", "plaque", "orb", "star", "text"]) expect(layout!.boxes[k], k).toBeDefined();
+    for (const k of ["portrait", "portraitBorder", "banner", "title", "plaque", "orb", "star", "text", "enchantment", "enchantmentIcon", "enchantmentLabel"]) expect(layout!.boxes[k], k).toBeDefined();
   });
 
   test("relics and potions read from the game's code; the hover tip's nine-slice reads", async () => {
@@ -93,6 +93,20 @@ describe.skipIf(!pck || !dll)("real game install (local only)", () => {
     expect(ids.get("ENCOUNTER.KAISER_CRAB_BOSS")?.texture?.entry.path).toBe(ids.get("MONSTER.CRUSHER")?.texture?.entry.path);
     // Every boss icon found named at least its encounter.
     expect([...ids.keys()].filter((id) => id.startsWith("ENCOUNTER.")).length).toBeGreaterThanOrEqual(9);
+  });
+
+  test("enchantments: every one in the game's text has an icon and a name; the removed and test ones are skipped; the tab is a card piece", async () => {
+    const index = await readPckIndex(pck!);
+    const ids = await mapIds(index, (e) => readPckFile(pck!, e), ["enchantment", "ui"]);
+    const enchantments = [...ids].filter(([id]) => id.startsWith("ENCHANTMENT."));
+    expect(enchantments.length).toBeGreaterThanOrEqual(22);
+    for (const [id, m] of enchantments) {
+      expect(m.texture, id).toBeTruthy();
+      expect(m.name, id).toBeTruthy();
+    }
+    expect(ids.get("ENCHANTMENT.SHARP")).toMatchObject({ kind: "enchantment", name: "Sharp" });
+    expect(ids.has("ENCHANTMENT.DEPRECATED_ENCHANTMENT") || ids.has("ENCHANTMENT.MOCK_FREE_ENCHANTMENT") || ids.has("ENCHANTMENT.FAVORED")).toBe(false);
+    expect(ids.get("UI.CARD_ENCHANT_TAB")?.texture).toBeTruthy();
   });
 
   test("orb images go to ORB.<NAME>, the ids Spire Sync maps orb damage to", async () => {

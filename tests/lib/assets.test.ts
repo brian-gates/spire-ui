@@ -28,6 +28,8 @@ describe("kindOf", () => {
     expect(kindOf("MONSTER.X")).toBe("monster");
     expect(kindOf("ENCOUNTER.X_BOSS")).toBe("monster");
     expect(kindOf("ORB.LIGHTNING")).toBe("orb");
+    expect(kindOf("ENCHANTMENT.SHARP")).toBe("enchantment");
+    expect(kindOf("UI.CARD_ENCHANT_TAB")).toBe("ui");
     expect(kindOf("STAT.HP")).toBe("ui");
   });
   it("ignores inherited Object.prototype names", () => {

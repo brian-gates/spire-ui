@@ -16,6 +16,7 @@ describe("fallbackKeyFor", () => {
     expect(fallbackKeyFor("ENCOUNTER.BYRDONIS_ELITE")).toBe("room.elite");
     expect(fallbackKeyFor("ENCOUNTER.SLUDGE_SPINNER_WEAK")).toBe("room.monster");
     expect(fallbackKeyFor("ORB.LIGHTNING")).toBe("class.defect");
+    expect(fallbackKeyFor("ENCHANTMENT.SHARP")).toBe("relic");
     expect(fallbackKeyFor("whatever")).toBe("relic");
   });
 });

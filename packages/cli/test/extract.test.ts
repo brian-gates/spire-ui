@@ -370,6 +370,52 @@ describe("mapIds", () => {
     }
   });
 
+  test("--kinds ui: the card library's filter art has fixed UI.LIBRARY ids", async () => {
+    const image = async (res: string, name: string): Promise<FakeFile[]> => [
+      { path: `${res}.import`, data: importFile(`.godot/imported/${name}.ctex`) },
+      { path: `.godot/imported/${name}.ctex`, data: pngCtex(await solidPng(8, 8, [1, 2, 3]), 8, 8) },
+    ];
+    const packed = (n: string) => image(`images/packed/card_library/${n}.png`, n);
+    const files = [
+      ...(await gameFiles()),
+      ...(await packed("cost_tickbox")),
+      ...(await packed("cost_tickbox_outline")),
+      ...(await packed("type_sort_attack")),
+      ...(await packed("type_sort_skill")),
+      ...(await packed("type_sort_power")),
+      ...(await packed("type_sort_other")),
+      ...(await packed("type_sort_outline2")),
+      ...(await packed("pool_filter_other")),
+      ...(await image("images/ui/reward_screen/reward_item_button.png", "sort_button")),
+      ...(await image("images/ui/run_history/neow.png", "neow")),
+      { path: "images/atlases/ui_atlas.sprites/sort_descending.tres", data: atlasTres("images/atlases/ui_atlas_0.png", 0, 0, 8, 8) },
+      { path: "images/atlases/ui_atlas.sprites/checkbox_unticked.tres", data: atlasTres("images/atlases/ui_atlas_0.png", 0, 0, 8, 8) },
+      { path: "images/atlases/ui_atlas.sprites/checkbox_ticked.tres", data: atlasTres("images/atlases/ui_atlas_0.png", 0, 0, 8, 8) },
+      { path: "images/atlases/ui_atlas_0.png.import", data: importFile(".godot/imported/ui_atlas.ctex") },
+      { path: ".godot/imported/ui_atlas.ctex", data: pngCtex(await solidPng(8, 8, [1, 2, 3]), 8, 8) },
+    ];
+    const file = path.join(tmp, "library.pck");
+    fs.writeFileSync(file, buildPck({ files }));
+    const index = await readPckIndex(file);
+    const ids = await mapIds(index, (e) => readPckFile(file, e), ["ui"]);
+    const library = [...ids].filter(([id]) => id.startsWith("UI.LIBRARY."));
+    expect(library.map(([id]) => id).sort()).toEqual(
+      [
+        "UI.LIBRARY.COST_TICKBOX", "UI.LIBRARY.COST_TICKBOX_OUTLINE", "UI.LIBRARY.POOL.ANCIENTS", "UI.LIBRARY.POOL.MISC",
+        "UI.LIBRARY.SORT_ARROW", "UI.LIBRARY.SORT_BUTTON", "UI.LIBRARY.TICKBOX", "UI.LIBRARY.TICKBOX_TICKED",
+        "UI.LIBRARY.TYPE.ATTACK", "UI.LIBRARY.TYPE.OTHER", "UI.LIBRARY.TYPE.OUTLINE", "UI.LIBRARY.TYPE.POWER", "UI.LIBRARY.TYPE.SKILL",
+      ].sort(),
+    );
+    for (const [id, m] of library) {
+      expect(m.kind, id).toBe("ui");
+      expect(m.texture, id).toBeTruthy();
+      expect(m.slug, id).toMatch(/^[a-z0-9_-]+$/);
+    }
+    expect(ids.get("UI.LIBRARY.TYPE.ATTACK")?.texture?.entry.path).toBe(".godot/imported/type_sort_attack.ctex");
+    expect(ids.get("UI.LIBRARY.SORT_ARROW")?.texture?.region).toMatchObject({ w: 8, h: 8 });
+    expect(new Set(library.map(([, m]) => m.slug)).size).toBe(library.length);
+  });
+
   test("--kinds monster: each boss map icon goes to its encounter and that encounter's monsters", async () => {
     const icon = async (name: string, rgb: [number, number, number]): Promise<FakeFile[]> => [
       { path: `images/map/placeholder/${name}.png.import`, data: importFile(`.godot/imported/${name}.ctex`) },
@@ -465,6 +511,56 @@ describe("mapIds", () => {
     expect(resolveAsset("ORB.SPARK", manifest, "/spire")).toMatchObject({ source: "extracted", src: "/spire/orb/spark@8.webp", name: "Spark" });
     expect(resolveAsset("ORB.EMPTY", manifest, "/spire")).toMatchObject({ source: "extracted", name: "Empty" });
     expect(resolveAsset("ORB.NONE", manifest, "/spire")).toMatchObject({ source: "fallback", fallback: "class.defect" });
+  });
+
+  test("--kinds enchantment: ENCHANTMENT.<ID> from the localization, minus the removed and mock ones", async () => {
+    const icon = async (name: string, rgb: [number, number, number]): Promise<FakeFile[]> => [
+      { path: `images/enchantments/${name}.png.import`, data: importFile(`.godot/imported/${name}.png-1.bptc.ctex`) },
+      { path: `.godot/imported/${name}.png-1.bptc.ctex`, data: pngCtex(await solidPng(8, 8, rgb), 8, 8) },
+    ];
+    const files = [
+      ...(await gameFiles()),
+      ...(await icon("sharp", [1, 2, 3])),
+      ...(await icon("perfect_fit", [4, 5, 6])),
+      // Art without any text (the game's `favored`): not an enchantment id.
+      ...(await icon("favored", [7, 8, 9])),
+      {
+        path: "localization/eng/enchantments.json",
+        data: Buffer.from(
+          JSON.stringify({
+            "SHARP.title": "Sharp",
+            "SHARP.description": "Attack cards deal [blue]{Damage}[/blue] additional damage.",
+            "PERFECT_FIT.title": "Perfect Fit",
+            "PERFECT_FIT.description": "Put on top of your draw pile.",
+            "DEPRECATED_ENCHANTMENT.title": "Deprecated",
+            "DEPRECATED_ENCHANTMENT.description": "This enchantment has been removed from the game.",
+            "MOCK_FREE_ENCHANTMENT.title": "Mock Free",
+            "MOCK_FREE_ENCHANTMENT.description": "Test only.",
+          }),
+        ),
+      },
+    ];
+    const file = path.join(tmp, "enchantments.pck");
+    fs.writeFileSync(file, buildPck({ files }));
+    const index = await readPckIndex(file);
+    const ids = await mapIds(index, (e) => readPckFile(file, e), ["enchantment"]);
+    expect([...ids.keys()].sort()).toEqual(["ENCHANTMENT.PERFECT_FIT", "ENCHANTMENT.SHARP"]);
+    expect(ids.get("ENCHANTMENT.SHARP")).toMatchObject({ kind: "enchantment", slug: "sharp", name: "Sharp", description: expect.stringContaining("additional damage"), texture: { entry: { path: ".godot/imported/sharp.png-1.bptc.ctex" } } });
+    expect(ids.get("ENCHANTMENT.PERFECT_FIT")).toMatchObject({ kind: "enchantment", slug: "perfect_fit", name: "Perfect Fit" });
+
+    // Not a default kind.
+    expect([...(await mapIds(index, (e) => readPckFile(file, e))).keys()].some((id) => id.startsWith("ENCHANTMENT."))).toBe(false);
+
+    const game = path.join(tmp, `game-${n++}`);
+    fs.mkdirSync(game);
+    fs.writeFileSync(path.join(game, PCK_NAME), buildPck({ files }));
+    const out = outDir("enchantments");
+    const summary = await extract({ pck: path.join(game, PCK_NAME), out, sizes: [8], kinds: ["enchantment"], fonts: false });
+    expect(summary.counts.enchantment).toBe(2);
+    expect(fs.readdirSync(path.join(out, "enchantment")).sort()).toEqual(["perfect_fit@8.webp", "sharp@8.webp"]);
+    const manifest = parseManifest(JSON.parse(fs.readFileSync(path.join(out, "manifest.json"), "utf8")));
+    expect(manifest?.items["ENCHANTMENT.SHARP"]).toMatchObject({ kind: "enchantment", file: "enchantment/sharp@8.webp", name: "Sharp" });
+    expect(resolveAsset("ENCHANTMENT.SHARP", manifest, "/spire")).toMatchObject({ source: "extracted", src: "/spire/enchantment/sharp@8.webp", name: "Sharp" });
   });
 
   test("only the requested kinds are mapped", async () => {
