@@ -370,6 +370,52 @@ describe("mapIds", () => {
     }
   });
 
+  test("--kinds ui: the card library's filter art has fixed UI.LIBRARY ids", async () => {
+    const image = async (res: string, name: string): Promise<FakeFile[]> => [
+      { path: `${res}.import`, data: importFile(`.godot/imported/${name}.ctex`) },
+      { path: `.godot/imported/${name}.ctex`, data: pngCtex(await solidPng(8, 8, [1, 2, 3]), 8, 8) },
+    ];
+    const packed = (n: string) => image(`images/packed/card_library/${n}.png`, n);
+    const files = [
+      ...(await gameFiles()),
+      ...(await packed("cost_tickbox")),
+      ...(await packed("cost_tickbox_outline")),
+      ...(await packed("type_sort_attack")),
+      ...(await packed("type_sort_skill")),
+      ...(await packed("type_sort_power")),
+      ...(await packed("type_sort_other")),
+      ...(await packed("type_sort_outline2")),
+      ...(await packed("pool_filter_other")),
+      ...(await image("images/ui/reward_screen/reward_item_button.png", "sort_button")),
+      ...(await image("images/ui/run_history/neow.png", "neow")),
+      { path: "images/atlases/ui_atlas.sprites/sort_descending.tres", data: atlasTres("images/atlases/ui_atlas_0.png", 0, 0, 8, 8) },
+      { path: "images/atlases/ui_atlas.sprites/checkbox_unticked.tres", data: atlasTres("images/atlases/ui_atlas_0.png", 0, 0, 8, 8) },
+      { path: "images/atlases/ui_atlas.sprites/checkbox_ticked.tres", data: atlasTres("images/atlases/ui_atlas_0.png", 0, 0, 8, 8) },
+      { path: "images/atlases/ui_atlas_0.png.import", data: importFile(".godot/imported/ui_atlas.ctex") },
+      { path: ".godot/imported/ui_atlas.ctex", data: pngCtex(await solidPng(8, 8, [1, 2, 3]), 8, 8) },
+    ];
+    const file = path.join(tmp, "library.pck");
+    fs.writeFileSync(file, buildPck({ files }));
+    const index = await readPckIndex(file);
+    const ids = await mapIds(index, (e) => readPckFile(file, e), ["ui"]);
+    const library = [...ids].filter(([id]) => id.startsWith("UI.LIBRARY."));
+    expect(library.map(([id]) => id).sort()).toEqual(
+      [
+        "UI.LIBRARY.COST_TICKBOX", "UI.LIBRARY.COST_TICKBOX_OUTLINE", "UI.LIBRARY.POOL.ANCIENTS", "UI.LIBRARY.POOL.MISC",
+        "UI.LIBRARY.SORT_ARROW", "UI.LIBRARY.SORT_BUTTON", "UI.LIBRARY.TICKBOX", "UI.LIBRARY.TICKBOX_TICKED",
+        "UI.LIBRARY.TYPE.ATTACK", "UI.LIBRARY.TYPE.OTHER", "UI.LIBRARY.TYPE.OUTLINE", "UI.LIBRARY.TYPE.POWER", "UI.LIBRARY.TYPE.SKILL",
+      ].sort(),
+    );
+    for (const [id, m] of library) {
+      expect(m.kind, id).toBe("ui");
+      expect(m.texture, id).toBeTruthy();
+      expect(m.slug, id).toMatch(/^[a-z0-9_-]+$/);
+    }
+    expect(ids.get("UI.LIBRARY.TYPE.ATTACK")?.texture?.entry.path).toBe(".godot/imported/type_sort_attack.ctex");
+    expect(ids.get("UI.LIBRARY.SORT_ARROW")?.texture?.region).toMatchObject({ w: 8, h: 8 });
+    expect(new Set(library.map(([, m]) => m.slug)).size).toBe(library.length);
+  });
+
   test("--kinds monster: each boss map icon goes to its encounter and that encounter's monsters", async () => {
     const icon = async (name: string, rgb: [number, number, number]): Promise<FakeFile[]> => [
       { path: `images/map/placeholder/${name}.png.import`, data: importFile(`.godot/imported/${name}.ctex`) },

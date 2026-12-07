@@ -118,6 +118,32 @@ function characterItems(paths: readonly string[]): FixedId[] {
 }
 
 /**
+ * The Card Library's filter art (scenes/screens/card_library/*.tscn): the cost and type tickboxes
+ * with their outlines, the pool icons the game has no other id for (Ancients shows Neow's run
+ * history portrait; the character pools use CHARACTER.*), the sort button's frame and arrow, and
+ * the generic tickbox's two images (scenes/ui/tickbox.tscn).
+ */
+function libraryArt(): FixedId[] {
+  const packed = (name: string): Source => ({ image: `images/packed/card_library/${name}.png` });
+  const art = (id: string, source: Source): FixedId => ({ id: `UI.LIBRARY.${id}`, kind: "ui", sources: [source] });
+  return [
+    art("COST_TICKBOX", packed("cost_tickbox")),
+    art("COST_TICKBOX_OUTLINE", packed("cost_tickbox_outline")),
+    art("TYPE.ATTACK", packed("type_sort_attack")),
+    art("TYPE.SKILL", packed("type_sort_skill")),
+    art("TYPE.POWER", packed("type_sort_power")),
+    art("TYPE.OTHER", packed("type_sort_other")),
+    art("TYPE.OUTLINE", packed("type_sort_outline2")),
+    art("POOL.MISC", packed("pool_filter_other")),
+    art("POOL.ANCIENTS", { image: "images/ui/run_history/neow.png" }),
+    art("SORT_ARROW", ui("sort_descending")),
+    art("SORT_BUTTON", { image: "images/ui/reward_screen/reward_item_button.png" }),
+    art("TICKBOX", ui("checkbox_unticked")),
+    art("TICKBOX_TICKED", ui("checkbox_ticked")),
+  ];
+}
+
+/**
  * Ids with one fixed texture each. Rooms prefer the run history icons (what run rows show), else
  * the map icon; there is no generic boss icon (each boss has its own), so ROOM.BOSS stays unmapped.
  */
@@ -140,6 +166,7 @@ const FIXED: FixedId[] = [
   },
   { id: "STAT.ASCENSION", kind: "ui", sources: [ui("top_bar/top_bar_ascension")] },
   { id: "STAT.DECK", kind: "ui", sources: [ui("top_bar/top_bar_deck")] },
+  ...libraryArt(),
 ];
 
 /**
@@ -321,7 +348,7 @@ export async function mapIds(index: PckIndex, read: (e: PckEntry) => Promise<Buf
 
   for (const f of [...characterItems(index.entries.map((e) => e.path)), ...FIXED]) {
     if (!want.has(f.kind)) continue;
-    const slug = f.id.slice(f.id.indexOf(".") + 1).toLowerCase();
+    const slug = f.id.slice(f.id.indexOf(".") + 1).toLowerCase().replaceAll(".", "_");
     const title = f.title ? (await loc(f.title[0]))?.get(f.title[1]) : undefined;
     const description = f.description ? (await loc(f.description[0]))?.get(f.description[1]) : undefined;
     await add(f.id, f.kind, slug, f.sources, title, description);
