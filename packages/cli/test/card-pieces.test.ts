@@ -106,8 +106,16 @@ describe("parsers", () => {
     expect(Object.keys(parseCardLayout(SCENE)!.boxes).some((k) => k.startsWith("enchantment"))).toBe(false);
     // A tab missing its icon or label adds none of the three rather than a part.
     expect(Object.keys(parseCardLayout(SCENE_WITH_ENCHANTMENT.replace('name="Icon"', 'name="Pic"'))!.boxes).some((k) => k.startsWith("enchantment"))).toBe(false);
-    // An implausible tab fails the layout like any other box.
-    expect(parseCardLayout(SCENE_WITH_ENCHANTMENT.replace("offset_left = -166.0\noffset_top = -116.0", "offset_left = -9999.0\noffset_top = -116.0"))).toBeNull();
+    // An implausible tab (far away, or a zero-size box in it) is optional: the rest of the layout stays.
+    const noTab = (scene: string) => {
+      const layout = parseCardLayout(scene)!;
+      expect(layout.boxes.orb).toEqual({ x: -16, y: -16, w: 64, h: 64, fontSize: 32 });
+      expect(Object.keys(layout.boxes).some((k) => k.startsWith("enchantment"))).toBe(false);
+    };
+    noTab(SCENE_WITH_ENCHANTMENT.replace("offset_left = -166.0\noffset_top = -116.0", "offset_left = -9999.0\noffset_top = -116.0"));
+    noTab(SCENE_WITH_ENCHANTMENT.replace("offset_right = -94.0", "offset_right = -200.0"));
+    noTab(SCENE_WITH_ENCHANTMENT.replace("offset_right = 66.0", "offset_right = 20.0"));
+    noTab(SCENE_WITH_ENCHANTMENT.replace("offset_bottom = 44.0", "offset_bottom = 5.0"));
   });
 });
 

@@ -191,7 +191,8 @@ const LABELS: Record<string, string> = { TypeLabel: "plaque", EnergyLabel: "orb"
  * without enchantments have no tab, and a tab missing a part adds no box.
  */
 const TAB_NODES: Record<string, string> = { Enchantment: "enchantment", "Enchantment/Icon": "enchantmentIcon", "Enchantment/Label": "enchantmentLabel" };
-/** The size of a label whose scene sets none: Godot's default theme font size (the enchantment label sets none). */
+const TAB_BOXES = Object.fromEntries(Object.values(TAB_NODES).map((k) => [k, true]));
+/** The size of a label whose scene sets none: 16 is Godot's default theme font size (card.tscn sets none on the enchantment label). */
 const DEFAULT_LABEL_FONT_SIZE = 16;
 
 /**
@@ -203,6 +204,7 @@ export function parseCardLayout(tscn: string): CardLayout | null {
   const raw = new Map<string, CardLayoutBox>();
   const labelSizes = new Map<string, number>();
   const tab = new Map<string, CardLayoutBox>();
+  let tabBad = false;
   const blocks = tscn.slice(0, 1 << 20).split(/\n(?=\[)/);
   for (const block of blocks) {
     const head = /^\[node name="([A-Za-z]+)" type="[A-Za-z]+" parent="CardContainer((?:\/[A-Za-z]+)?)"\]/.exec(block);
@@ -218,7 +220,14 @@ export function parseCardLayout(tscn: string): CardLayout | null {
     };
     const [l, t, r, b] = ["offset_left", "offset_top", "offset_right", "offset_bottom"].map(num) as [number, number, number, number];
     const size = /^theme_override_font_sizes\/(?:normal_)?font_size = (\d+)\s*$/m.exec(block);
-    if (![l, t, r, b].every(Number.isFinite) || r <= l || b <= t) return null;
+    if (![l, t, r, b].every(Number.isFinite) || r <= l || b <= t) {
+      // The tab is optional: a bad tab box drops the enchantment boxes, not the card's layout.
+      if (tabBox) {
+        tabBad = true;
+        continue;
+      }
+      return null;
+    }
     (tabBox ? tab : raw).set(box, { x: l, y: t, w: r - l, h: b - t, ...(size ? { fontSize: Number(size[1]) } : {}) });
   }
   const frame = raw.get("frame");
@@ -226,7 +235,7 @@ export function parseCardLayout(tscn: string): CardLayout | null {
   const outer = tab.get("enchantment");
   const icon = tab.get("enchantmentIcon");
   const label = tab.get("enchantmentLabel");
-  if (outer && icon && label) {
+  if (!tabBad && outer && icon && label) {
     const inside = (b: CardLayoutBox): CardLayoutBox => ({ ...b, x: outer.x + b.x, y: outer.y + b.y });
     raw.set("enchantment", { x: outer.x, y: outer.y, w: outer.w, h: outer.h });
     raw.set("enchantmentIcon", inside(icon));
@@ -239,8 +248,13 @@ export function parseCardLayout(tscn: string): CardLayout | null {
     if (b) b.fontSize = size;
   }
   for (const [k, v] of raw) {
-    if (Math.abs(v.x - frame.x) > frame.w * 2 || Math.abs(v.y - frame.y) > frame.h * 2 || v.w > frame.w * 2 || v.h > frame.h * 2) return null;
+    if (Math.abs(v.x - frame.x) > frame.w * 2 || Math.abs(v.y - frame.y) > frame.h * 2 || v.w > frame.w * 2 || v.h > frame.h * 2) {
+      if (!k.startsWith("enchantment")) return null;
+      tabBad = true;
+      continue;
+    }
     boxes[k] = { x: round(v.x - frame.x), y: round(v.y - frame.y), w: round(v.w), h: round(v.h), ...(v.fontSize ? { fontSize: v.fontSize } : {}) };
   }
+  if (tabBad) for (const k of Object.keys(TAB_BOXES)) delete boxes[k];
   return { w: frame.w, h: frame.h, boxes };
 }
