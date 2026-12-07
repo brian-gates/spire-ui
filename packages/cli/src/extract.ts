@@ -173,6 +173,8 @@ interface Collection {
   loc: string;
   /** Textures for a slug, best first, found by matching these pack paths. */
   sources: RegExp[];
+  /** Ids (without the prefix) the localization lists but that are not real members of the collection. */
+  exclude?: ReadonlySet<string>;
 }
 
 /**
@@ -202,6 +204,16 @@ const COLLECTIONS: Collection[] = [
       /^images\/atlases\/card_atlas\.sprites\/[a-z0-9_]+\/([a-z0-9_]+)\.tres$/,
       /^images\/packed\/card_portraits\/[a-z0-9_]+\/beta\/([a-z0-9_]+)\.png\.import$/,
     ],
+  },
+  {
+    // Card enchantments: images/enchantments/<name>.png (VRAM-compressed in the game, like relics);
+    // enchantments.json titles each `<ID>.title`. It also lists a removed and a test enchantment, and
+    // the art folder has `favored` (no text) and `missing_enchantment`; neither is an enchantment.
+    kind: "enchantment",
+    prefix: "ENCHANTMENT",
+    loc: "enchantments",
+    sources: [/^images\/enchantments\/([a-z0-9_]+)\.png\.import$/],
+    exclude: new Set(["DEPRECATED_ENCHANTMENT", "MOCK_FREE_ENCHANTMENT"]),
   },
 ];
 
@@ -301,7 +313,7 @@ export async function mapIds(index: PckIndex, read: (e: PckEntry) => Promise<Buf
       ? [...strings.keys()].filter((k) => k.endsWith(".title")).map((k) => k.slice(0, -".title".length))
       : [...bySlug.keys()].map((s) => s.toUpperCase());
     for (const body of [...new Set(ids)].sort()) {
-      if (!ID_BODY.test(body)) continue;
+      if (!ID_BODY.test(body) || c.exclude?.has(body)) continue;
       const slug = body.toLowerCase();
       await add(`${c.prefix}.${body}`, c.kind, slug, bySlug.get(slug) ?? [], strings?.get(`${body}.title`), strings?.get(`${body}.description`));
     }

@@ -467,6 +467,56 @@ describe("mapIds", () => {
     expect(resolveAsset("ORB.NONE", manifest, "/spire")).toMatchObject({ source: "fallback", fallback: "class.defect" });
   });
 
+  test("--kinds enchantment: ENCHANTMENT.<ID> from the localization, minus the removed and mock ones", async () => {
+    const icon = async (name: string, rgb: [number, number, number]): Promise<FakeFile[]> => [
+      { path: `images/enchantments/${name}.png.import`, data: importFile(`.godot/imported/${name}.png-1.bptc.ctex`) },
+      { path: `.godot/imported/${name}.png-1.bptc.ctex`, data: pngCtex(await solidPng(8, 8, rgb), 8, 8) },
+    ];
+    const files = [
+      ...(await gameFiles()),
+      ...(await icon("sharp", [1, 2, 3])),
+      ...(await icon("perfect_fit", [4, 5, 6])),
+      // Art without any text (the game's `favored`): not an enchantment id.
+      ...(await icon("favored", [7, 8, 9])),
+      {
+        path: "localization/eng/enchantments.json",
+        data: Buffer.from(
+          JSON.stringify({
+            "SHARP.title": "Sharp",
+            "SHARP.description": "Attack cards deal [blue]{Damage}[/blue] additional damage.",
+            "PERFECT_FIT.title": "Perfect Fit",
+            "PERFECT_FIT.description": "Put on top of your draw pile.",
+            "DEPRECATED_ENCHANTMENT.title": "Deprecated",
+            "DEPRECATED_ENCHANTMENT.description": "This enchantment has been removed from the game.",
+            "MOCK_FREE_ENCHANTMENT.title": "Mock Free",
+            "MOCK_FREE_ENCHANTMENT.description": "Test only.",
+          }),
+        ),
+      },
+    ];
+    const file = path.join(tmp, "enchantments.pck");
+    fs.writeFileSync(file, buildPck({ files }));
+    const index = await readPckIndex(file);
+    const ids = await mapIds(index, (e) => readPckFile(file, e), ["enchantment"]);
+    expect([...ids.keys()].sort()).toEqual(["ENCHANTMENT.PERFECT_FIT", "ENCHANTMENT.SHARP"]);
+    expect(ids.get("ENCHANTMENT.SHARP")).toMatchObject({ kind: "enchantment", slug: "sharp", name: "Sharp", description: expect.stringContaining("additional damage"), texture: { entry: { path: ".godot/imported/sharp.png-1.bptc.ctex" } } });
+    expect(ids.get("ENCHANTMENT.PERFECT_FIT")).toMatchObject({ kind: "enchantment", slug: "perfect_fit", name: "Perfect Fit" });
+
+    // Not a default kind.
+    expect([...(await mapIds(index, (e) => readPckFile(file, e))).keys()].some((id) => id.startsWith("ENCHANTMENT."))).toBe(false);
+
+    const game = path.join(tmp, `game-${n++}`);
+    fs.mkdirSync(game);
+    fs.writeFileSync(path.join(game, PCK_NAME), buildPck({ files }));
+    const out = outDir("enchantments");
+    const summary = await extract({ pck: path.join(game, PCK_NAME), out, sizes: [8], kinds: ["enchantment"], fonts: false });
+    expect(summary.counts.enchantment).toBe(2);
+    expect(fs.readdirSync(path.join(out, "enchantment")).sort()).toEqual(["perfect_fit@8.webp", "sharp@8.webp"]);
+    const manifest = parseManifest(JSON.parse(fs.readFileSync(path.join(out, "manifest.json"), "utf8")));
+    expect(manifest?.items["ENCHANTMENT.SHARP"]).toMatchObject({ kind: "enchantment", file: "enchantment/sharp@8.webp", name: "Sharp" });
+    expect(resolveAsset("ENCHANTMENT.SHARP", manifest, "/spire")).toMatchObject({ source: "extracted", src: "/spire/enchantment/sharp@8.webp", name: "Sharp" });
+  });
+
   test("only the requested kinds are mapped", async () => {
     const file = path.join(tmp, "kinds.pck");
     fs.writeFileSync(file, buildPck({ files: await gameFiles() }));

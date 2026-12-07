@@ -53,6 +53,7 @@ const fixture = {
     "ROOM.X": { kind: "room", file: "room/x@64.webp", w: 64, h: 64 },
     "MONSTER.X": { kind: "monster", file: "monster/x@64.webp", w: 64, h: 64, name: "X" },
     "ORB.X": { kind: "orb", file: "orb/x@64.webp", w: 64, h: 64, name: "X" },
+    "ENCHANTMENT.X": { kind: "enchantment", file: "enchantment/x@64.webp", w: 64, h: 64, name: "X" },
     "STAT.X": { kind: "ui", file: "ui/x@64.webp", w: 64, h: 64 },
     "UI.HOVER_TIP": { kind: "ui", file: "ui/hover_tip@320.webp", w: 320, h: 96, widths: [80, 160, 320], slice: { left: 55, top: 43, right: 72, bottom: 21 } },
   },

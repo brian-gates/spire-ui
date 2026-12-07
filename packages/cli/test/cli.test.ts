@@ -116,6 +116,8 @@ describe("spire-ui extract-art", () => {
     const r = run("--help");
     expect(r.code).toBe(0);
     expect(r.stdout).toContain("spire-ui extract-art");
+    // The site's deploy adds `enchantment` to --kinds only when --help lists it.
+    expect(r.stdout).toMatch(/any of [^\n]*\benchantment\b/);
   });
 
   test("extracts into --out and prints a summary", async () => {

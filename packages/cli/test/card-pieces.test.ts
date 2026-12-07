@@ -90,6 +90,25 @@ describe("parsers", () => {
     expect(parseCardLayout(SCENE.replace('name="Frame"', 'name="Framed"'))).toBeNull();
     expect(parseCardLayout(SCENE.replace("offset_right = -102.0", "offset_right = -500.0"))).toBeNull();
   });
+
+  test("parseCardLayout reads the enchantment tab, and its icon and label (offsets from the tab) in frame coordinates", () => {
+    const layout = parseCardLayout(SCENE_WITH_ENCHANTMENT)!;
+    // The tab is at (-166, -116) from the card's centre, i.e. (-16, 95) from the frame's top left.
+    expect(layout.boxes.enchantment).toEqual({ x: -16, y: 95, w: 72, h: 54 });
+    expect(layout.boxes.enchantmentIcon).toEqual({ x: -2, y: 104, w: 35, h: 35 });
+    // The label has no font size of its own: Godot's default theme size.
+    expect(layout.boxes.enchantmentLabel).toEqual({ x: 10, y: 122, w: 40, h: 26, fontSize: 16 });
+    // The base boxes are unchanged.
+    expect(layout.boxes.orb).toEqual({ x: -16, y: -16, w: 64, h: 64, fontSize: 32 });
+    // A label font size the scene does set is used.
+    expect(parseCardLayout(SCENE_WITH_ENCHANTMENT.replace('offset_bottom = 53.0\n', 'offset_bottom = 53.0\ntheme_override_font_sizes/font_size = 18\n'))!.boxes.enchantmentLabel!.fontSize).toBe(18);
+    // A game without the tab (older builds) still has its layout, just no enchantment boxes.
+    expect(Object.keys(parseCardLayout(SCENE)!.boxes).some((k) => k.startsWith("enchantment"))).toBe(false);
+    // A tab missing its icon or label adds none of the three rather than a part.
+    expect(Object.keys(parseCardLayout(SCENE_WITH_ENCHANTMENT.replace('name="Icon"', 'name="Pic"'))!.boxes).some((k) => k.startsWith("enchantment"))).toBe(false);
+    // An implausible tab fails the layout like any other box.
+    expect(parseCardLayout(SCENE_WITH_ENCHANTMENT.replace("offset_left = -166.0\noffset_top = -116.0", "offset_left = -9999.0\noffset_top = -116.0"))).toBeNull();
+  });
 });
 
 /** Invented card scene text in Godot's format, with the boxes the game's scene happens to use. */
@@ -114,6 +133,14 @@ const SCENE = [
   node("StarLabel", "CardContainer/StarIcon", [-14, -20, 14, 20], "theme_override_font_sizes/font_size = 22\n"),
 ].join("\n");
 
+/** The scene plus the game's enchantment tab: Icon and Label are children of the tab, offset from its top left. */
+const SCENE_WITH_ENCHANTMENT = [
+  SCENE,
+  node("Enchantment", "CardContainer", [-166, -116, -94, -62]),
+  node("Icon", "CardContainer/Enchantment", [14, 9, 49, 44]),
+  `[node name="Label" type="Label" parent="CardContainer/Enchantment"]\nlayout_mode = 0\noffset_left = 26.0\noffset_top = 27.0\noffset_right = 66.0\noffset_bottom = 53.0\ntheme_override_constants/outline_size = 8\n`,
+].join("\n");
+
 describe("extracting card pieces", () => {
   const mat = (h: number, s: number, v: number) => Buffer.from(`[ext_resource type="Shader" path="res://shaders/hsv.gdshader" id="1"]\n[resource]\nshader_parameter/h = ${h}\nshader_parameter/s = ${s}\nshader_parameter/v = ${v}\n`);
   const sprite = (x: number, y: number, w: number, h: number, margin = "") =>
@@ -126,6 +153,7 @@ describe("extracting card pieces", () => {
         { input: await solidPng(120, 160, [200, 40, 40]), left: 0, top: 0 },
         { input: await solidPng(60, 20, [60, 200, 220]), left: 130, top: 0 },
         { input: await solidPng(20, 20, [250, 120, 20]), left: 130, top: 40 },
+        { input: await solidPng(25, 19, [90, 60, 200]), left: 160, top: 40 },
       ])
       .png()
       .toBuffer();
@@ -136,9 +164,10 @@ describe("extracting card pieces", () => {
       { path: `${S}/card_frame_attack_s.tres`, data: sprite(0, 0, 120, 160) },
       { path: `${S}/card_banner.tres`, data: sprite(130, 0, 60, 20, "margin = Rect2(2, 6, 4, 8)\n") },
       { path: `${S}/energy_ironclad.tres`, data: sprite(130, 40, 20, 20) },
+      { path: `${S}/card_enchant_s.tres`, data: sprite(160, 40, 25, 19) },
       { path: "materials/cards/frames/card_frame_red_mat.tres", data: mat(1, 1, 1) },
       { path: "materials/cards/banners/card_banner_common_mat.tres", data: mat(1, 0, 1) },
-      { path: "scenes/cards/card.tscn", data: Buffer.from(SCENE) },
+      { path: "scenes/cards/card.tscn", data: Buffer.from(SCENE_WITH_ENCHANTMENT) },
     ];
     if (!o.noMaterial) files.push({ path: "materials/cards/frames/card_frame_green_mat.tres", data: mat(0.5, 1, 1) });
     const dir = fs.mkdtempSync(path.join(tmp, "game-"));
@@ -157,6 +186,7 @@ describe("extracting card pieces", () => {
     expect(ids).toContain("UI.CARD_ORB.SILENT");
     expect(ids).toContain("UI.CARD_STAR");
     expect(ids).toContain("UI.BLOCK");
+    expect(ids).toContain("UI.CARD_ENCHANT_TAB");
     for (const p of CARD_PIECES) expect(p.slug).toMatch(/^[a-z0-9_-]+$/);
     expect(CARD_PIECES.find((p) => p.id === "UI.CARD_FRAME.SKILL.GREEN")!.slug).toBe("card_frame-skill-green");
     expect(pieceBoxes(598, 844)).toEqual([211, 422, 844]);
@@ -183,7 +213,10 @@ describe("extracting card pieces", () => {
     const summary = await extract({ pck, out, sizes: [64], kinds: ["ui"], fonts: false, warn: (w) => warnings.push(w) });
     expect(warnings).toEqual([]);
     const manifest = parseManifest(JSON.parse(fs.readFileSync(path.join(out, "manifest.json"), "utf8")))!;
-    expect(manifest.cardLayout).toEqual(parseCardLayout(SCENE));
+    expect(manifest.cardLayout).toEqual(parseCardLayout(SCENE_WITH_ENCHANTMENT));
+    expect(manifest.cardLayout!.boxes.enchantment).toEqual({ x: -16, y: 95, w: 72, h: 54 });
+    // The enchantment tab, drawn as it is (the game's shader only animates it).
+    expect(manifest.items["UI.CARD_ENCHANT_TAB"]).toMatchObject({ kind: "ui", file: "ui/card_enchant_tab@25.webp", w: 25, h: 19 });
 
     // --sizes 64 does not apply: a 120x160 frame is written 30, 60 and 120 wide.
     expect(manifest.items["UI.CARD_FRAME.ATTACK.RED"]).toMatchObject({ kind: "ui", file: "ui/card_frame-attack-red@120.webp", w: 120, h: 160, widths: [30, 60, 120] });
