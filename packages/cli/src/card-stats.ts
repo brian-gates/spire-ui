@@ -232,6 +232,16 @@ class CardReader extends ModelReader {
         note("upgrade", e);
       }
     }
+    // Out of combat a CalculatedVar shows its CalculationBase (RecalculateForUpgradeOrEnchant copies it on
+    // upgrade too); it stays `computed`, since combat adds to it.
+    const calcBase = Object.hasOwn(facts.vars, "CalculationBase") ? facts.vars.CalculationBase! : undefined;
+    if (calcBase?.base !== undefined) {
+      for (const name of canonical.calculated) {
+        const v = facts.vars[name]!;
+        v.base = calcBase.base;
+        if (calcBase.upgraded !== undefined) v.upgraded = calcBase.upgraded;
+      }
+    }
     return facts;
   }
 }
