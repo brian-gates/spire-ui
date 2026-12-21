@@ -47,6 +47,10 @@ describe.skipIf(!pck || !dll)("real game install (local only)", () => {
     expect(stats("CARD.BURN").vars!.Damage).toMatchObject({ kind: "damage", powered: false }); // Unpowered
     expect(stats("CARD.PERFECTED_STRIKE").vars!.ExtraDamage).toMatchObject({ kind: "damage", powered: true, multiplierOnly: true });
     expect(stats("CARD.FLAME_BARRIER").vars!.DamageBack!.kind).toBeUndefined(); // a power's amount, not the card's damage
+    // A CalculatedVar shows its CalculationBase out of combat (the multiplier is 0 outside combat).
+    expect(stats("CARD.WAH_SYMPHONY").vars!.CalculatedDamage).toMatchObject({ base: 6, computed: true, kind: "damage", powered: true });
+    expect(stats("CARD.WAH_SYMPHONY").description).toMatch(/^Deal 6 damage to ALL enemies/);
+    expect(stats("CARD.PERFECTED_STRIKE").description).toMatch(/^Deal 6 damage\./);
     // Nearly every card is fully understood; the rest say what they lack.
     const partial = [...cards.values()].filter((c) => c.unknown.length);
     expect(partial.length).toBeLessThan(cards.size / 20);

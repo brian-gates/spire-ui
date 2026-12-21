@@ -27,6 +27,13 @@ const ENCHANT_RULES: ReadonlyMap<string, "damage" | "extraDamage" | "block"> = n
   [`${VARS_NS}.CalculatedBlockVar`, "block"],
 ]);
 
+/**
+ * CalculatedVar (CalculatedDamageVar, CalculatedBlockVar, ...): base + extra x a multiplier the game only
+ * works out during combat (CalculatedVar.Calculate uses 0 otherwise), so out of combat it shows its
+ * CalculationBase var.
+ */
+const CALCULATED_VAR = `${VARS_NS}.CalculatedVar`;
+
 /** Fluent var methods that make a var's value depend on game state (its base stays meaningful). */
 const COMPUTED_MODIFIERS = new Set([`${VARS_NS}.CalculatedVar::WithMultiplier`, `${VARS_NS}.CalculatedDamageVar::FromOsty`, `${VARS_NS}.ExtraDamageVar::FromOsty`]);
 /** Var classes that are display switches, not numbers. */
@@ -69,7 +76,7 @@ export type Val =
   | { k: "runtime" }
   | { k: "arr"; items: (Val | undefined)[]; elem: string }
   | { k: "list"; items: Val[] }
-  | { k: "var"; name: string | null; cls: string; base?: number; computed: boolean; enchant?: Enchantable }
+  | { k: "var"; name: string | null; cls: string; base?: number; computed: boolean; calculated?: true; enchant?: Enchantable }
   | { k: "lambda" }
   | { k: "fieldtoken"; row: number }
   | { k: "typetoken"; name: string }
@@ -458,7 +465,18 @@ export class ModelReader {
       break;
     }
     const enchant = this.enchantRule(r.owner, props);
-    return { k: "var", name, cls, ...(base !== undefined ? { base } : {}), computed: runtime || cls.startsWith("Calculated"), ...(enchant ? { enchant } : {}) };
+    const calculated = this.derivesFrom(r.owner, CALCULATED_VAR);
+    return { k: "var", name, cls, ...(base !== undefined ? { base } : {}), computed: runtime || calculated, ...(calculated ? { calculated: true as const } : {}), ...(enchant ? { enchant } : {}) };
+  }
+
+  /** Whether type `full` is `base` or derives from it (a type outside the assembly: no). */
+  private derivesFrom(full: string, base: string): boolean {
+    let t = this.m.type(full);
+    for (let i = 0; t && i < 16; i++) {
+      if (t.fullName === base) return true;
+      t = t.extends ? this.m.type(t.extends) : undefined;
+    }
+    return false;
   }
 
   /** How the card's enchantment changes a var of class `full` built with ValueProp `props` (see ENCHANT_RULES). */
@@ -514,9 +532,11 @@ export class ModelReader {
   /**
    * The vars `get_CanonicalVars` builds, by name (empty when not overridden). A var without a known
    * name is noted and skipped; a list that cannot be read is noted and gives `known: false`.
+   * `calculated`: the names of CalculatedVars, which show the CalculationBase var out of combat.
    */
-  protected canonicalVars(t: TypeDefInfo, note: Note): { vars: Record<string, VarFacts>; known: boolean } {
+  protected canonicalVars(t: TypeDefInfo, note: Note): { vars: Record<string, VarFacts>; known: boolean; calculated: string[] } {
     const vars = Object.create(null) as Record<string, VarFacts>;
+    const calculated: string[] = [];
     try {
       const r = this.evalGetter(t, "get_CanonicalVars");
       if (r.found) {
@@ -529,13 +549,14 @@ export class ModelReader {
             continue;
           }
           vars[v.name] = { ...(v.base !== undefined ? { base: v.base } : {}), ...(v.computed ? { computed: true as const } : {}), ...v.enchant };
+          if (v.calculated) calculated.push(v.name);
         }
       }
     } catch (e) {
       note("vars", e);
-      return { vars: Object.create(null) as Record<string, VarFacts>, known: false };
+      return { vars: Object.create(null) as Record<string, VarFacts>, known: false, calculated: [] };
     }
-    return { vars, known: true };
+    return { vars, known: true, calculated };
   }
 
   /**
