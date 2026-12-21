@@ -1,13 +1,23 @@
 import { fallbackKeyFor, type FallbackKey } from "../icons/fallback-keys";
 
 export type AssetKind = "relic" | "potion" | "card" | "class" | "room" | "monster" | "orb" | "enchantment" | "ui";
-/** One of a card's numbers. `computed`: the game recalculates it at runtime (base shown when known). */
+/**
+ * One of a card's numbers. `computed`: the game recalculates it at runtime (base shown when known).
+ * `kind`/`powered`/`multiplierOnly` say how the card's enchantment changes it, as the var's class does in its
+ * UpdateCardPreview: a damage var adds the enchantment's EnchantDamageAdditive and then multiplies by its
+ * EnchantDamageMultiplicative, only for powered damage (ValueProp Move without Unpowered); ExtraDamageVar only
+ * multiplies (`multiplierOnly`); a block var uses EnchantBlockAdditive/Multiplicative. No `kind`: unchanged.
+ */
 export interface CardVar {
   base?: number; upgraded?: number; computed?: boolean;
+  kind?: "damage" | "block"; powered?: boolean; multiplierOnly?: boolean;
 }
-/** A run of card text: plain, a number the game colours ("upgraded" when the upgrade changed it), or a game colour tag. */
+/**
+ * A run of card text: plain, a number the game colours ("upgraded" when the upgrade changed it), or a game colour
+ * tag. `var`: the card var a number shows (`{Damage:diff()}`), so a reader can redraw it for an enchantment.
+ */
 export interface CardTextRun {
-  text: string; style?: "number" | "upgraded" | "gold" | "blue" | "purple";
+  text: string; style?: "number" | "upgraded" | "gold" | "blue" | "purple"; var?: string;
 }
 /** A card's stats, read from the game's code. Fields that could not be read are left out and named in `unknown`. */
 export interface CardStats {
@@ -145,12 +155,14 @@ const isStr = (v: unknown): v is string => typeof v === "string";
 const strings = (v: unknown): string[] | undefined => (Array.isArray(v) && v.every(isStr) ? [...v] : undefined);
 
 const RUN_STYLES: ReadonlySet<string> = new Set(["number", "upgraded", "gold", "blue", "purple"]);
-/** Text runs if every entry is { text: string, style?: known style }; else undefined. Unknown styles become plain. */
+/** Text runs if every entry is { text: string, style?: known style, var?: string }; else undefined. Unknown styles become plain. */
 function textRuns(v: unknown): CardTextRun[] | undefined {
   if (!Array.isArray(v) || !v.every((r) => isObj(r) && isStr(r.text))) return undefined;
-  return (v as Record<string, unknown>[]).map((r) =>
-    isStr(r.style) && RUN_STYLES.has(r.style) ? { text: r.text as string, style: r.style as CardTextRun["style"] } : { text: r.text as string },
-  );
+  return (v as Record<string, unknown>[]).map((r) => ({
+    text: r.text as string,
+    ...(isStr(r.style) && RUN_STYLES.has(r.style) ? { style: r.style as CardTextRun["style"] } : {}),
+    ...(isStr(r.var) ? { var: r.var } : {}),
+  }));
 }
 
 /** A manifest item's `card`, keeping only well-typed fields; null without a valid cost, type and rarity. */
@@ -178,6 +190,9 @@ function parseCardStats(v: unknown): CardStats | null {
       if (isNum(raw.base)) cv.base = raw.base;
       if (isNum(raw.upgraded)) cv.upgraded = raw.upgraded;
       if (typeof raw.computed === "boolean") cv.computed = raw.computed;
+      if (raw.kind === "damage" || raw.kind === "block") cv.kind = raw.kind;
+      if (typeof raw.powered === "boolean") cv.powered = raw.powered;
+      if (typeof raw.multiplierOnly === "boolean") cv.multiplierOnly = raw.multiplierOnly;
       vars[name] = cv;
     }
     out.vars = vars;

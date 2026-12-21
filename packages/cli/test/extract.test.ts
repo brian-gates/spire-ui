@@ -658,11 +658,11 @@ describe("card stats", () => {
         target: "AnyEnemy",
         pool: "crimson",
         frame: "frame_crimson",
-        vars: { Damage: { base: 6, upgraded: 9 } },
+        vars: { Damage: { base: 6, upgraded: 9, kind: "damage", powered: false } },
         description: "Bonk for 6.",
         upgradedDescription: "Bonk for 9.",
-        descriptionRuns: [{ text: "Bonk for " }, { text: "6", style: "number" }, { text: "." }],
-        upgradedDescriptionRuns: [{ text: "Bonk for " }, { text: "9", style: "upgraded" }, { text: "." }],
+        descriptionRuns: [{ text: "Bonk for " }, { text: "6", style: "number", var: "Damage" }, { text: "." }],
+        upgradedDescriptionRuns: [{ text: "Bonk for " }, { text: "9", style: "upgraded", var: "Damage" }, { text: "." }],
       },
     });
     // An atlas sprite smaller than the requested size keeps its own size: never upscaled.
