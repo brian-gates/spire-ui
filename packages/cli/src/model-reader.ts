@@ -471,9 +471,9 @@ export class ModelReader {
     }
     if (rule === "block") return { kind: "block" };
     if (rule === "extraDamage") return { kind: "damage", powered: true, multiplierOnly: true }; // the game passes ValueProp.Move
-    if (rule !== "damage" || props === undefined || props === null) return undefined; // a damage var's props unread: leave it alone
+    if (rule !== "damage") return undefined;
     const flags = this.valuePropFlags();
-    if (!flags) return undefined;
+    if (props === undefined || props === null || !flags) return { kind: "damage" }; // a damage var whose props we can't read: powered unknown
     // ValuePropExtensions.IsPoweredAttack: Move and not Unpowered.
     return { kind: "damage", powered: (props & flags.move) !== 0 && (props & flags.unpowered) === 0 };
   }

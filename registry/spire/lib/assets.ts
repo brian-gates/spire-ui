@@ -7,6 +7,7 @@ export type AssetKind = "relic" | "potion" | "card" | "class" | "room" | "monste
  * UpdateCardPreview: a damage var adds the enchantment's EnchantDamageAdditive and then multiplies by its
  * EnchantDamageMultiplicative, only for powered damage (ValueProp Move without Unpowered); ExtraDamageVar only
  * multiplies (`multiplierOnly`); a block var uses EnchantBlockAdditive/Multiplicative. No `kind`: unchanged.
+ * A damage var without `powered`: its ValueProp could not be read, so whether the enchantment applies is unknown.
  */
 export interface CardVar {
   base?: number; upgraded?: number; computed?: boolean;
