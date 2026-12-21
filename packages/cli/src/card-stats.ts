@@ -239,7 +239,9 @@ class CardReader extends ModelReader {
       for (const name of canonical.calculated) {
         const v = facts.vars[name]!;
         v.base = calcBase.base;
+        // An upgrade delta on the CalculatedVar itself is overwritten by the base's value, as in the game.
         if (calcBase.upgraded !== undefined) v.upgraded = calcBase.upgraded;
+        else delete v.upgraded;
       }
     }
     return facts;

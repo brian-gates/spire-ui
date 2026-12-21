@@ -466,7 +466,7 @@ export class ModelReader {
     }
     const enchant = this.enchantRule(r.owner, props);
     const calculated = this.derivesFrom(r.owner, CALCULATED_VAR);
-    return { k: "var", name, cls, ...(base !== undefined ? { base } : {}), computed: runtime || calculated || cls.startsWith("Calculated"), ...(calculated ? { calculated: true as const } : {}), ...(enchant ? { enchant } : {}) };
+    return { k: "var", name, cls, ...(base !== undefined ? { base } : {}), computed: runtime || calculated, ...(calculated ? { calculated: true as const } : {}), ...(enchant ? { enchant } : {}) };
   }
 
   /** Whether type `full` is `base` or derives from it (a type outside the assembly: no). */
