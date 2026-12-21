@@ -20,11 +20,11 @@ describe("card facts from IL", () => {
       target: "AnyEnemy",
       pool: "crimson",
       frame: "frame_crimson",
-      vars: { Damage: { base: 6, upgraded: 9 } },
+      vars: { Damage: { base: 6, upgraded: 9, kind: "damage", powered: false } },
       description: "Bonk for 6.",
       upgradedDescription: "Bonk for 9.",
-      descriptionRuns: [{ text: "Bonk for " }, { text: "6", style: "number" }, { text: "." }],
-      upgradedDescriptionRuns: [{ text: "Bonk for " }, { text: "9", style: "upgraded" }, { text: "." }],
+      descriptionRuns: [{ text: "Bonk for " }, { text: "6", style: "number", var: "Damage" }, { text: "." }],
+      upgradedDescriptionRuns: [{ text: "Bonk for " }, { text: "9", style: "upgraded", var: "Damage" }, { text: "." }],
     });
   });
 
@@ -45,7 +45,7 @@ describe("card facts from IL", () => {
     const s = stats("CARD.SPIN_TEST");
     expect(s).toMatchObject({ cost: "X", type: "Attack", rarity: "Uncommon", target: "AllEnemies", keywords: ["Opening", "Fragile"], upgradedKeywords: ["Opening", "Kept"] });
     // IfUpgradedVar is a display switch, not a number: not listed.
-    expect(s.vars).toEqual({ Damage: { base: 5, upgraded: 8 }, Ratio: { base: 1.5 } });
+    expect(s.vars).toEqual({ Damage: { base: 5, upgraded: 8, kind: "damage", powered: false }, Ratio: { base: 1.5 } });
     expect(s.upgradedCost).toBeUndefined();
   });
 
@@ -65,7 +65,7 @@ describe("card facts from IL", () => {
   test("calculated vars and vars read from instance state are computed, without a made-up value", () => {
     expect(stats("CARD.CALC_TEST", "Bonk for {CalculatedDamage:diff()}.")).toMatchObject({ vars: { CalculatedDamage: { computed: true } }, description: "Bonk for X." });
     const scythe = stats("CARD.GROWTH_TEST");
-    expect(scythe.vars).toEqual({ Damage: { computed: true } });
+    expect(scythe.vars).toEqual({ Damage: { computed: true, kind: "damage", powered: false } });
     expect(scythe.unknown).toBeUndefined();
   });
 

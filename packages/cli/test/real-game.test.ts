@@ -40,6 +40,13 @@ describe.skipIf(!pck || !dll)("real game install (local only)", () => {
     expect(blade.unknown).toBeUndefined();
     expect(stats("CARD.WHIRLWIND")).toMatchObject({ cost: "X", type: "Attack", rarity: "Uncommon", target: "AllEnemies", vars: { Damage: { base: 5, upgraded: 8 } } });
     expect(stats("CARD.STRIKE_IRONCLAD")).toMatchObject({ cost: 1, type: "Attack", rarity: "Basic", target: "AnyEnemy", vars: { Damage: { base: 6, upgraded: 9 } } });
+    // How an enchantment changes each number, from the var's class and its ValueProp (powered = Move, not Unpowered).
+    expect(stats("CARD.STRIKE_IRONCLAD").vars!.Damage).toMatchObject({ kind: "damage", powered: true });
+    expect(stats("CARD.STRIKE_IRONCLAD").descriptionRuns).toContainEqual({ text: "6", style: "number", var: "Damage" });
+    expect(stats("CARD.DEFEND_IRONCLAD").vars!.Block).toMatchObject({ kind: "block" });
+    expect(stats("CARD.BURN").vars!.Damage).toMatchObject({ kind: "damage", powered: false }); // Unpowered
+    expect(stats("CARD.PERFECTED_STRIKE").vars!.ExtraDamage).toMatchObject({ kind: "damage", powered: true, multiplierOnly: true });
+    expect(stats("CARD.FLAME_BARRIER").vars!.DamageBack!.kind).toBeUndefined(); // a power's amount, not the card's damage
     // Nearly every card is fully understood; the rest say what they lack.
     const partial = [...cards.values()].filter((c) => c.unknown.length);
     expect(partial.length).toBeLessThan(cards.size / 20);

@@ -51,9 +51,9 @@ describe("card text", () => {
     const t = "Deal {Damage:diff()} damage.\n  Apply {Weak:diff()} [gold]Weak[/gold]. [blue]{Weak}[/blue]";
     expect(renderCardText(t, c).runs).toEqual([
       { text: "Deal " },
-      { text: "6", style: "number" },
+      { text: "6", style: "number", var: "Damage" },
       { text: " damage.\nApply " },
-      { text: "1", style: "number" },
+      { text: "1", style: "number", var: "Weak" },
       { text: " " },
       { text: "Weak", style: "gold" },
       { text: ". " },
@@ -61,12 +61,12 @@ describe("card text", () => {
     ]);
     const up = renderCardText(t, { ...c, upgraded: true });
     expect(up.runs.filter((r) => r.style === "upgraded" || r.style === "number")).toEqual([
-      { text: "9", style: "upgraded" },
-      { text: "1", style: "number" },
+      { text: "9", style: "upgraded", var: "Damage" },
+      { text: "1", style: "number", var: "Weak" },
     ]);
     expect(up.text).toBe("Deal 9 damage. Apply 1 Weak. 1");
     // A diff value inside a colour tag takes the innermost style; stray marker characters are dropped.
-    expect(renderCardText("[gold]{Damage:diff()} x\u0001g[/gold]", c).runs).toEqual([{ text: "6", style: "number" }, { text: " xg", style: "gold" }]);
+    expect(renderCardText("[gold]{Damage:diff()} x\u0001g[/gold]", c).runs).toEqual([{ text: "6", style: "number", var: "Damage" }, { text: " xg", style: "gold" }]);
   });
 
   test("computed vars show their base when known, else X; unknown vars are reported", () => {

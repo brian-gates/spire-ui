@@ -37,10 +37,11 @@ export interface TextContext {
   target?: string;
 }
 
-/** A run of card text: plain, a number the game colours, or one of its colour tags. */
+/** A run of card text: plain, a number the game colours, or one of its colour tags; `var`: the var a number shows. */
 export interface TextRun {
   text: string;
   style?: "number" | "upgraded" | "gold" | "blue" | "purple";
+  var?: string;
 }
 
 export interface RenderedText {
@@ -97,6 +98,8 @@ export function formatNumber(n: number): string {
 // Style markers in the rendered string, turned into runs at the end: OPEN + style code ... CLOSE.
 const OPEN = "\u0001";
 const CLOSE = "\u0002";
+/** Brackets a var name right after a number's style code: OPEN "n" VAR name VAR. */
+const VAR = "\u0003";
 const STYLE_CODES: Record<string, NonNullable<TextRun["style"]>> = { n: "number", u: "upgraded", g: "gold", b: "blue", p: "purple" };
 const TAG_CODES: Record<string, string> = { gold: "g", blue: "b", purple: "p" };
 
@@ -105,12 +108,14 @@ function toRuns(marked: string): TextRun[] {
   const runs: TextRun[] = [];
   const stack: string[] = [];
   let buf = "";
+  const vars: (string | undefined)[] = [];
   const flush = () => {
     if (!buf) return;
     const style = stack.length ? STYLE_CODES[stack[stack.length - 1]!] : undefined;
+    const v = vars.length ? vars[vars.length - 1] : undefined;
     const last = runs[runs.length - 1];
-    if (last && last.style === style) last.text += buf;
-    else runs.push(style ? { text: buf, style } : { text: buf });
+    if (last && last.style === style && !last.var && !v) last.text += buf;
+    else runs.push({ text: buf, ...(style ? { style } : {}), ...(v ? { var: v } : {}) });
     buf = "";
   };
   for (let i = 0; i < marked.length; i++) {
@@ -118,10 +123,21 @@ function toRuns(marked: string): TextRun[] {
     if (c === OPEN) {
       flush();
       const code = marked[++i];
-      if (code !== undefined) stack.push(code);
+      if (code === undefined) continue;
+      stack.push(code);
+      let name: string | undefined;
+      if (marked[i + 1] === VAR) {
+        const end = marked.indexOf(VAR, i + 2);
+        if (end > 0) {
+          name = marked.slice(i + 2, end);
+          i = end;
+        }
+      }
+      vars.push(name);
     } else if (c === CLOSE) {
       flush();
       stack.pop();
+      vars.pop();
     } else buf += c;
   }
   flush();
@@ -136,7 +152,7 @@ export function renderCardText(template: string, ctx: TextContext): RenderedText
   try {
     if (template.length > MAX_TEMPLATE) throw new TemplateError("template too long");
     // Marker characters in the template itself would be read as styles; drop them first.
-    out = render(template.replace(/[\u0001\u0002]/g, ""), ctx, null, 0, unresolved);
+    out = render(template.replace(/[\u0001\u0002\u0003]/g, ""), ctx, null, 0, unresolved);
   } catch (e) {
     if (!(e instanceof TemplateError)) throw e;
     return { text: "", runs: [], unresolved: ["<template>"] };
@@ -146,7 +162,7 @@ export function renderCardText(template: string, ctx: TextContext): RenderedText
     .replace(/[^\S\n]+/g, " ")
     .replace(/ ?\n[\s]*/g, "\n")
     .trim();
-  const text = marked.replace(/\u0001./g, "").replaceAll(CLOSE, "").replace(/\s+/g, " ").trim();
+  const text = marked.replace(/\u0001.(\u0003[^\u0003]*\u0003)?/g, "").replaceAll(CLOSE, "").replace(/\s+/g, " ").trim();
   return { text, runs: toRuns(marked), unresolved: [...unresolved] };
 }
 
@@ -239,7 +255,9 @@ function placeholder(body: string, before: string, ctx: TextContext, current: Va
     case "inverseDiff": {
       const v = Object.hasOwn(ctx.vars, selector) ? ctx.vars[selector] : undefined;
       const changed = ctx.upgraded && v?.upgraded !== undefined && v.base !== undefined && v.upgraded !== v.base;
-      return `${OPEN}${changed ? "u" : "n"}${numberText(value)}${CLOSE}`;
+      // Tag the number with its var (when it is one) so a reader can redraw it, e.g. for an enchantment.
+      const tag = v ? `${VAR}${selector}${VAR}` : "";
+      return `${OPEN}${changed ? "u" : "n"}${tag}${numberText(value)}${CLOSE}`;
     }
     case "energyIcons": {
       const fixed = args !== null && args !== "" ? Number(args) : null;

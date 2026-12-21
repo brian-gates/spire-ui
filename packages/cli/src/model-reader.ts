@@ -13,6 +13,19 @@ const VARS_NS = `${NS}.Localization.DynamicVars`;
 const DYNAMIC_VAR = `${VARS_NS}.DynamicVar`;
 const DYNAMIC_VAR_SET = `${VARS_NS}.DynamicVarSet`;
 const DECIMAL = "System.Decimal";
+const VALUE_PROP = `${NS}.ValueProps.ValueProp`;
+/**
+ * The var classes whose UpdateCardPreview applies the card's enchantment, and how. A subclass that does not
+ * override UpdateCardPreview inherits its base's rule (the nearest listed base wins).
+ */
+const ENCHANT_RULES: ReadonlyMap<string, "damage" | "extraDamage" | "block"> = new Map([
+  [`${VARS_NS}.DamageVar`, "damage"],
+  [`${VARS_NS}.OstyDamageVar`, "damage"],
+  [`${VARS_NS}.CalculatedDamageVar`, "damage"],
+  [`${VARS_NS}.ExtraDamageVar`, "extraDamage"],
+  [`${VARS_NS}.BlockVar`, "block"],
+  [`${VARS_NS}.CalculatedBlockVar`, "block"],
+]);
 
 /** Fluent var methods that make a var's value depend on game state (its base stays meaningful). */
 const COMPUTED_MODIFIERS = new Set([`${VARS_NS}.CalculatedVar::WithMultiplier`, `${VARS_NS}.CalculatedDamageVar::FromOsty`, `${VARS_NS}.ExtraDamageVar::FromOsty`]);
@@ -36,7 +49,14 @@ export interface VarFacts {
   base?: number;
   upgraded?: number;
   computed?: true;
+  /** How an enchantment changes it (see the manifest's CardVar); absent when it does not. */
+  kind?: "damage" | "block";
+  powered?: boolean;
+  multiplierOnly?: true;
 }
+
+/** The enchantment facts of a var (VarFacts' kind, powered, multiplierOnly). */
+type Enchantable = Pick<VarFacts, "kind" | "powered" | "multiplierOnly">;
 
 // --- symbolic values -------------------------------------------------------------------------
 
@@ -49,7 +69,7 @@ export type Val =
   | { k: "runtime" }
   | { k: "arr"; items: (Val | undefined)[]; elem: string }
   | { k: "list"; items: Val[] }
-  | { k: "var"; name: string | null; cls: string; base?: number; computed: boolean }
+  | { k: "var"; name: string | null; cls: string; base?: number; computed: boolean; enchant?: Enchantable }
   | { k: "lambda" }
   | { k: "fieldtoken"; row: number }
   | { k: "typetoken"; name: string }
@@ -421,6 +441,12 @@ export class ModelReader {
     }
     let base: number | undefined;
     let runtime = false;
+    let props: number | null | undefined; // undefined: no ValueProp parameter; null: not a constant
+    params.forEach((p, i) => {
+      if (p.name !== VALUE_PROP) return;
+      const v = args[i];
+      props = v?.k === "int" ? v.v : null;
+    });
     for (let i = first; i < params.length; i++) {
       const p = params[i]!.name;
       if (p !== DECIMAL && p !== "System.Int32") continue;
@@ -431,7 +457,37 @@ export class ModelReader {
       else throw new Unknown(`${cls} value is not a constant`);
       break;
     }
-    return { k: "var", name, cls, ...(base !== undefined ? { base } : {}), computed: runtime || cls.startsWith("Calculated") };
+    const enchant = this.enchantRule(r.owner, props);
+    return { k: "var", name, cls, ...(base !== undefined ? { base } : {}), computed: runtime || cls.startsWith("Calculated"), ...(enchant ? { enchant } : {}) };
+  }
+
+  /** How the card's enchantment changes a var of class `full` built with ValueProp `props` (see ENCHANT_RULES). */
+  private enchantRule(full: string, props: number | null | undefined): Enchantable | undefined {
+    let t = this.m.type(full);
+    let rule: "damage" | "extraDamage" | "block" | undefined;
+    for (let i = 0; t && i < 16 && !rule; i++) {
+      rule = ENCHANT_RULES.get(t.fullName);
+      t = t.extends ? this.m.type(t.extends) : undefined;
+    }
+    if (rule === "block") return { kind: "block" };
+    if (rule === "extraDamage") return { kind: "damage", powered: true, multiplierOnly: true }; // the game passes ValueProp.Move
+    if (rule !== "damage") return undefined;
+    const flags = this.valuePropFlags();
+    if (props === undefined || props === null || !flags) return { kind: "damage" }; // a damage var whose props we can't read: powered unknown
+    // ValuePropExtensions.IsPoweredAttack: Move and not Unpowered.
+    return { kind: "damage", powered: (props & flags.move) !== 0 && (props & flags.unpowered) === 0 };
+  }
+
+  private valueProps: { move: number; unpowered: number } | null | undefined;
+
+  /** ValueProp's Move and Unpowered bits, from the enum (Unpowered 0 when the build has no such member); null if unreadable. */
+  private valuePropFlags(): { move: number; unpowered: number } | null {
+    if (this.valueProps !== undefined) return this.valueProps;
+    const t = this.m.type(VALUE_PROP);
+    const byName = new Map([...(t ? this.m.enumMembers(t) : new Map<number, string>())].map(([v, n]) => [n, v]));
+    const move = byName.get("Move");
+    this.valueProps = move ? { move, unpowered: byName.get("Unpowered") ?? 0 } : null;
+    return this.valueProps;
   }
 
   // --- per-card facts -------------------------------------------------------------------------
@@ -472,7 +528,7 @@ export class ModelReader {
             note("vars", new Unknown(`${v.cls} has no known name`));
             continue;
           }
-          vars[v.name] = { ...(v.base !== undefined ? { base: v.base } : {}), ...(v.computed ? { computed: true as const } : {}) };
+          vars[v.name] = { ...(v.base !== undefined ? { base: v.base } : {}), ...(v.computed ? { computed: true as const } : {}), ...v.enchant };
         }
       }
     } catch (e) {
