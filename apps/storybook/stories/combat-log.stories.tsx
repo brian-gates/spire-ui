@@ -38,3 +38,23 @@ type Story = StoryObj<typeof meta>;
 export const TwoRounds: Story = {};
 export const Empty: Story = { args: { rounds: [] } };
 export const Phone: Story = { decorators: [(Story) => <div className="w-[366px]"><Story /></div>] };
+
+// A six-round Ironclad fight for the chronology: rows written out, the last round with the coming enemy turn.
+const fight = [
+  [18, 0, ["Strike → Cultist", 6, "dealt"], ["Bash → Cultist", 12, "dealt"]],
+  [12, 6, ["Strike → Cultist", 12, "dealt"], ["Cultist", 6, "taken"]],
+  [26, 14, ["Thunderclap → Cultist", 14, "dealt"], ["Strike → Cultist", 12, "dealt"], ["Cultist", 14, "taken"]],
+  [9, 24, ["Anger → Jaw Worm", 9, "dealt"], ["Jaw Worm", 11, "taken"], ["Cultist", 13, "taken"]],
+  [31, 3, ["Bludgeon → Jaw Worm", 31, "dealt"], ["Jaw Worm", 3, "taken"]],
+  [20, 6, ["Pommel Strike → Jaw Worm", 20, "dealt"], ["Jaw Worm", 6, "taken"]],
+] as const;
+const chronologyRounds = fight.map(([dealt, taken, ...rows], i) => ({
+  round: i + 1, dealt, taken,
+  rows: rows.map(([text, amount, tone], k) => ({ key: k, text, amount: String(amount), tone, fraction: amount / 31 })),
+  ...(i === fight.length - 1 ? { forecast: { round: i + 1, min: 12, max: 18, hidden: true } } : {}),
+}));
+
+/** The mod's log: one panel, a collapsible header row per round, "Expand all" / "Collapse all". */
+export const Chronology: Story = { args: { variant: "chronology", rounds: chronologyRounds, playerClass: "CHARACTER.IRONCLAD", outcome: "Fight in progress: round 6" } };
+export const ChronologyAllOpen: Story = { args: { ...Chronology.args, defaultOpen: "all", outcome: undefined } };
+export const ChronologyPhone: Story = { ...Chronology, decorators: [(Story) => <div className="w-[366px]"><Story /></div>] };

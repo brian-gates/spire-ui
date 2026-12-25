@@ -581,7 +581,7 @@
       "name": "spire-round-card",
       "type": "registry:ui",
       "title": "RoundCard",
-      "description": "A combat round as a card: heading, dealt and taken totals, a split bar, then its lines.",
+      "description": "A combat round as a card or a frameless row: heading, dealt and taken totals, a split bar, an optional forecast bar, then its lines.",
       "dependencies": [
         "react"
       ],
@@ -623,7 +623,7 @@
       "name": "spire-combat-log",
       "type": "registry:ui",
       "title": "CombatLog",
-      "description": "A whole combat log: a heading and one RoundCard of LogRows per round.",
+      "description": "A whole combat log: a heading and one RoundCard of LogRows per round, or the mod's chronology: one panel of collapsible rounds.",
       "dependencies": [
         "react"
       ],

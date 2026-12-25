@@ -356,8 +356,20 @@ export const COMPONENTS: ComponentDoc[] = [
     ),
   },
   {
-    slug: "combat-log", name: "CombatLog", summary: "A whole combat log from plain data: a heading, then a RoundCard of LogRows per round.",
-    usage: `<CombatLog rounds={[{ round: 1, dealt: 9, taken: 4, rows: [\n  { key: 1, text: "Strike → Leaf Slime (M)", amount: "6", tone: "dealt", fraction: 6 / 11 },\n  { key: 2, text: "Twig Slime (S)", amount: "4", tone: "taken", fraction: 4 / 11 },\n] }]} />`,
-    Demo: () => <CombatLog rounds={fightRounds} headingLevel={3} />,
+    slug: "combat-log", name: "CombatLog", summary: "A whole combat log from plain data: a heading, then a RoundCard of LogRows per round. `variant=\"chronology\"` is the Damage Charts mod's log: one panel of collapsible round rows parted by hairlines, each with its written-out totals and the scaled bar from a shared centre line, \"Expand all\" / \"Collapse all\", an optional outcome line, and a round's `forecast` for the coming enemy turn.",
+    usage: `<CombatLog rounds={[{ round: 1, dealt: 9, taken: 4, rows: [\n  { key: 1, text: "Strike → Leaf Slime (M)", amount: "6", tone: "dealt", fraction: 6 / 11 },\n  { key: 2, text: "Twig Slime (S)", amount: "4", tone: "taken", fraction: 4 / 11 },\n] }]} />\n\n// One panel, collapsed by round, like the mod. The last round opens by default.\n<CombatLog variant="chronology" playerClass="CHARACTER.IRONCLAD" rounds={rounds}\n  outcome="Won in 3 rounds" />`,
+    Demo: () => (
+      <div className="grid gap-8">
+        <CombatLog rounds={fightRounds} headingLevel={3} />
+        <CombatLog
+          variant="chronology"
+          title="Chronology"
+          headingLevel={3}
+          playerClass="CHARACTER.IRONCLAD"
+          rounds={[...fightRounds, { round: 3, dealt: 11, taken: 0, rows: [{ key: 9, icon: strike, text: "Strike → Leaf Slime (M)", amount: "11", tone: "dealt", fraction: 1 }], forecast: { round: 3, min: 7, max: 10 } }]}
+          outcome="Fight in progress: round 3"
+        />
+      </div>
+    ),
   },
 ];

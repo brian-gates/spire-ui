@@ -68,6 +68,9 @@ export function forecastLabel(f: RoundForecast): string {
  * as the forecast changes (without it the taken side is sized by the larger of the round's taken and the
  * forecast). A forecast bigger than the scale fills its side and loses its outer edge, as if it ran on. Pass
  * `forecast={null}` to keep the forecast's room while there is none, so one arriving or going moves nothing.
+ *
+ * `variant="row"` drops the card's frame (border, background, corners), for rounds listed inside one panel as
+ * CombatLog's chronology does.
  */
 export function RoundCard(props: {
   round: number;
@@ -91,8 +94,10 @@ export function RoundCard(props: {
   playerClass?: string | null;
   /** The coming enemy turn as a dashed bar; null keeps its room empty. */
   forecast?: RoundForecast | null;
+  /** "card" (default) is a panel of its own; "row" has no frame, for a list of rounds inside one panel. */
+  variant?: "card" | "row";
 }) {
-  const { round, children, headingLevel = 3, title, className, onToggle, bodyId, playerClass } = props;
+  const { round, children, headingLevel = 3, title, className, onToggle, bodyId, playerClass, variant = "card" } = props;
   const open = props.open ?? true;
   const dealt = Math.max(0, props.dealt);
   const taken = Math.max(0, props.taken);
@@ -142,8 +147,13 @@ export function RoundCard(props: {
   return (
     <section
       data-slot="round-card"
+      data-variant={variant}
       style={playerClassVars(playerClass)}
-      className={cn("@container grid min-w-0 gap-1 rounded-lg border border-spire-panel-edge bg-spire-panel px-3 py-3 text-spire-ink", className)}
+      className={cn(
+        "@container grid min-w-0 gap-1 px-3 text-spire-ink",
+        variant === "row" ? "py-2.5" : "rounded-lg border border-spire-panel-edge bg-spire-panel py-3",
+        className,
+      )}
     >
       {onToggle ? (
         <Heading className="m-0 min-w-0 text-lg font-bold">
