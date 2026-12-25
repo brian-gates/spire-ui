@@ -7,7 +7,7 @@
       "name": "spire-theme",
       "type": "registry:theme",
       "title": "Spire theme",
-      "description": "Dark slate-teal palette, class and rarity colours, fonts, and panel/frame utilities.",
+      "description": "Dark slate-teal palette, class and rarity colours, fonts, the taken stripe, and panel/frame utilities.",
       "files": [
         {
           "path": "registry/spire/theme/spire.css",
@@ -523,7 +523,7 @@
       "name": "spire-combat-tones",
       "type": "registry:lib",
       "title": "Combat tones",
-      "description": "Shared colours for the combat stats components: dealt, taken, saved, healed.",
+      "description": "Shared colours for the combat stats components: dealt, taken (striped), saved, healed, and class colours for dealt.",
       "registryDependencies": [
         "https://brian-gates.github.io/spire-ui/r/spire-theme.json"
       ],
@@ -581,7 +581,7 @@
       "name": "spire-round-card",
       "type": "registry:ui",
       "title": "RoundCard",
-      "description": "A combat round as a card: heading, dealt and taken totals, a split bar, then its lines.",
+      "description": "A combat round as a card or a frameless row: heading, dealt and taken totals, a split bar, an optional forecast bar, then its lines.",
       "dependencies": [
         "react"
       ],
@@ -623,7 +623,7 @@
       "name": "spire-combat-log",
       "type": "registry:ui",
       "title": "CombatLog",
-      "description": "A whole combat log: a heading and one RoundCard of LogRows per round.",
+      "description": "A whole combat log: a heading and one RoundCard of LogRows per round, or the mod's chronology: one panel of collapsible rounds.",
       "dependencies": [
         "react"
       ],

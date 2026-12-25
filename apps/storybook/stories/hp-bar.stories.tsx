@@ -29,3 +29,15 @@ export const Sizes: Story = {
     </div>
   ),
 };
+/** The coming turn's expected loss as a striped segment at the end of the fill (`loss`), as the mod's forecast bar draws it. */
+export const Loss: Story = { args: { current: 44, max: 80, loss: 22 } };
+export const LossSizes: Story = {
+  render: () => (
+    <div className="grid gap-3">
+      <HpBar size="md" current={44} max={80} loss={22} />
+      <HpBar size="sm" current={44} max={80} loss={22} />
+      <HpBar size="md" current={62} max={80} block={8} loss={12} />
+      <HpBar size="md" current={9} max={80} loss={18} danger />
+    </div>
+  ),
+};

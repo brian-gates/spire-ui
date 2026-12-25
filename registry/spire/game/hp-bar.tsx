@@ -51,6 +51,10 @@ const outline = (width: number, color: string, drop = "none"): CSSProperties =>
  * A game-style health bar: a dark teal pointed track, a red pointed fill sized current/max, and the numbers
  * centred on top. With `block > 0` a light-blue badge sits at the left end and the track gets a light-blue
  * outline. An unknown side shows "?" and no fill. The bar fills its container's width; the caller sets the width.
+ *
+ * `loss` (HP about to go, e.g. the coming enemy turn's forecast) turns the end of the fill into a striped segment,
+ * the damage-taken stripe (spire-taken-stripe), as the Damage Charts mod draws its forecast bar. The fill keeps
+ * what would be left; the box does not change size whether or not a loss shows.
  */
 export function HpBar(props: {
   current: number | null;
@@ -61,12 +65,18 @@ export function HpBar(props: {
   label?: string;
   /** Marks the bar as in danger: a glow around the track. */
   danger?: boolean;
+  /** HP about to be lost, drawn as a striped segment at the end of the fill. */
+  loss?: number | null;
   className?: string;
 }) {
   const { current, max, block, size = "md", label = "HP", danger, className } = props;
   // A meter needs both values and a positive max; anything else is a labelled image carrying the text.
   const meter = current !== null && max !== null && max > 0;
-  const pct = meter ? clampFraction(current / max) * 100 : 0;
+  const full = meter ? clampFraction(current / max) * 100 : 0;
+  // The loss can't take more than the fill has; what's left of the fill stays solid.
+  const lossHp = meter && typeof props.loss === "number" && Number.isFinite(props.loss) ? Math.min(Math.max(0, current), Math.max(0, props.loss)) : 0;
+  const lossPct = meter && lossHp > 0 ? Math.min(full, (Math.min(lossHp, max) * 100) / max) : 0;
+  const pct = meter && lossPct > 0 ? Math.max(0, (Math.min(current, max) - lossHp) * 100) / max : full;
   const hasBlock = typeof block === "number" && block > 0;
   const s = SIZE[size];
   const shield = useSpireAsset("UI.BLOCK");
@@ -92,7 +102,7 @@ export function HpBar(props: {
             "aria-valuemin": 0,
             "aria-valuemax": max,
             "aria-valuenow": Math.min(max, Math.max(0, current)),
-            ...(current < 0 || current > max ? { "aria-valuetext": text } : {}),
+            ...(current < 0 || current > max || lossHp > 0 ? { "aria-valuetext": lossHp > 0 ? `${text}, ${lossHp} about to be lost` : text } : {}),
           }
         : { role: "img", "aria-label": `${label}: ${current === null && max === null ? "unknown" : text}` })}
       className={cn("block w-full [container-type:inline-size]", className)}
@@ -108,15 +118,16 @@ export function HpBar(props: {
             <span className="absolute" style={{ inset: edge, ...pointed(Math.max(s.point - edge, 0)), background: "rgb(10,19,16)" }} />
           </span>
         </span>
-        <span aria-hidden className="absolute" style={{ left: s.insetX, right: s.insetX, bottom: s.insetY, height: s.track - 2 * s.insetY, ...pointed(s.fillPoint) }}>
+        <span aria-hidden className="absolute flex" style={{ left: s.insetX, right: s.insetX, bottom: s.insetY, height: s.track - 2 * s.insetY, ...pointed(s.fillPoint) }}>
           <span
             data-slot="hp-bar-fill"
-            className="block h-full"
+            className="block h-full shrink-0"
             style={{
               width: `${pct}%`,
               background: hasBlock ? FILL.blue : FILL.red,
             }}
           />
+          {lossPct > 0 && <span data-slot="hp-bar-loss" className="spire-taken-stripe block h-full shrink-0" style={{ width: `${lossPct}%` }} />}
         </span>
         {hasBlock && shield.source === "extracted" ? (
           <span data-slot="hp-bar-block" className="font-spire-display absolute z-10 inline-flex items-center justify-center" style={{ left: -s.shield * 0.3, bottom: -below, height: s.shield, width: s.shield }}>

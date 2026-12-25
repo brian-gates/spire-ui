@@ -1,6 +1,9 @@
+import type { CSSProperties } from "react";
+
 // Shared by the combat stats components (StatTile, SourceBar, RoundCard, LogRow): one colour per kind of
 // combat number, from the theme's --color-spire-dealt/-taken/-saved/-healed tokens. Every class is written
-// out in full so Tailwind finds it.
+// out in full so Tailwind finds it. Bars for damage taken are striped (the theme's spire-taken-stripe), as in
+// the Damage Charts mod; dealt can take the player's class colour (playerClassVars).
 
 /** What a combat number is: damage dealt, damage taken, HP a Buffer saved, HP healed, or anything else. */
 export type CombatTone = "dealt" | "taken" | "saved" | "healed" | "neutral";
@@ -17,10 +20,10 @@ export const TONE_TEXT: Record<CombatTone, string> = {
 /** A log line's amount: dealt damage stays cream (its bar carries the colour), the rest take their tone. */
 export const TONE_AMOUNT: Record<CombatTone, string> = { ...TONE_TEXT, dealt: "text-spire-ink" };
 
-/** A bar's fill. */
+/** A bar's fill. Taken is striped; `bg-spire-taken` stays under it as the solid fallback. */
 export const TONE_BAR: Record<CombatTone, string> = {
   dealt: "bg-spire-dealt",
-  taken: "bg-spire-taken",
+  taken: "bg-spire-taken spire-taken-stripe",
   saved: "bg-spire-saved",
   healed: "bg-spire-healed",
   neutral: "bg-spire-muted",
@@ -34,6 +37,40 @@ export const TONE_TILE: Record<CombatTone, string> = {
   healed: "bg-[color-mix(in_srgb,var(--color-spire-healed)_16%,var(--color-spire-bg))]",
   neutral: "bg-spire-bg/60",
 };
+
+/**
+ * The classes with a colour of their own, as the theme's --color-class-* tokens and the mod's ClassColors
+ * (Ui/Design.cs ClassHex) have them, so a player is the same colour in the game and on the web.
+ */
+export const CLASS_COLORS = {
+  ironclad: "#ec6a5e",
+  silent: "#6fbf68",
+  defect: "#5fb0e8",
+  regent: "#e8a944",
+  necrobinder: "#c49ae6",
+} as const;
+
+export type PlayerClass = keyof typeof CLASS_COLORS;
+
+/**
+ * The class a character id names ("CHARACTER.IRONCLAD", "Ironclad" or "ironclad"), or null for one without a
+ * colour of its own (a modded character, say).
+ */
+export function playerClassOf(character: string | null | undefined): PlayerClass | null {
+  const key = (character ?? "").trim().toLowerCase().replace(/^character\./, "");
+  return Object.prototype.hasOwnProperty.call(CLASS_COLORS, key) ? (key as PlayerClass) : null;
+}
+
+/**
+ * Inline style that draws damage dealt in the player's class colour: it sets --color-spire-dealt to the
+ * theme's --color-class-* token, so every dealt bar, number and tile underneath follows. undefined (no change)
+ * for a character without a colour, which keeps the theme's dealt blue. Spread it on any element, or pass
+ * `playerClass` to a combat component.
+ */
+export function playerClassVars(character: string | null | undefined): CSSProperties | undefined {
+  const c = playerClassOf(character);
+  return c ? ({ "--color-spire-dealt": `var(--color-class-${c})` } as CSSProperties) : undefined;
+}
 
 /** A bar's share clamped to 0..1; anything that is not a finite number is 0. */
 export function clampFraction(v: number): number {

@@ -26,3 +26,15 @@ export const Grid: Story = {
     </StatTiles>
   ),
 };
+/** Dealt in each class's colour (`playerClass`), its tile tinted to match; taken stays the theme's red text. */
+export const ClassColours: Story = {
+  decorators: [(Story) => <div className="w-[36rem]"><Story /></div>],
+  render: () => (
+    <StatTiles label="Dealt by class" className="grid-cols-3">
+      {(["IRONCLAD", "SILENT", "DEFECT", "REGENT", "NECROBINDER"] as const).map((c) => (
+        <StatTile key={c} label={c[0] + c.slice(1).toLowerCase()} value={57} tone="dealt" playerClass={`CHARACTER.${c}`} />
+      ))}
+      <StatTile label="Taken" value={24} tone="taken" />
+    </StatTiles>
+  ),
+};

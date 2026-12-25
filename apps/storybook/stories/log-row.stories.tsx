@@ -20,3 +20,14 @@ export const Potion: Story = { args: { children: "Fire Potion used → Cultist",
 export const CoopAccent: Story = { args: { accent: "var(--color-class-silent)", children: <>Cultist → <span className="text-class-silent">Bo</span></>, amount: "9", tone: "taken", fraction: 9 / 11, icon: undefined } };
 export const LongText: Story = { args: { children: "A card with a very long name → An enemy with an even longer name (M)", amount: "1,204", fraction: 1 } };
 export const Phone: Story = { decorators: [(Story) => <div className="w-[342px]"><Story /></div>] };
+/** Co-op: each dealer's bar in their class colour (`playerClass`), taken striped. */
+export const CoopClassColours: Story = {
+  render: () => (
+    <>
+      <LogRow playerClass="CHARACTER.IRONCLAD" accent="var(--color-class-ironclad)" amount="9" tone="dealt" fraction={9 / 12}>Bash → Cultist</LogRow>
+      <LogRow playerClass="CHARACTER.SILENT" accent="var(--color-class-silent)" amount="12" tone="dealt" fraction={1}>Dagger Throw → Cultist</LogRow>
+      <LogRow playerClass="CHARACTER.NECROBINDER" accent="var(--color-class-necrobinder)" amount="5" tone="dealt" fraction={5 / 12}>Reap → Cultist</LogRow>
+      <LogRow accent="var(--color-class-ironclad)" amount="6" tone="taken" fraction={6 / 12}>Cultist → Ayla</LogRow>
+    </>
+  ),
+};

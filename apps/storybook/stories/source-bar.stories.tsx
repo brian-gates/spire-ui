@@ -26,3 +26,14 @@ export const TopSources: Story = {
     </>
   ),
 };
+/** An Ironclad's sources in its class red, next to striped taken bars: the stripe keeps the two apart. */
+export const IroncladVsTaken: Story = {
+  render: () => (
+    <>
+      <SourceBar name="Strike" amount={18} fraction={1} playerClass="CHARACTER.IRONCLAD" icon={<SpireIcon id="CARD.STRIKE_IRONCLAD" size={22} />} />
+      <SourceBar name="Bash" amount={8} fraction={8 / 18} playerClass="CHARACTER.IRONCLAD" />
+      <SourceBar name="Twig Slime (S)" amount={12} fraction={12 / 18} tone="taken" />
+      <SourceBar name="Leaf Slime (S)" amount={3} fraction={3 / 18} tone="taken" />
+    </>
+  ),
+};

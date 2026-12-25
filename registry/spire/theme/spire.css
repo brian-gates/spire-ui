@@ -11,9 +11,14 @@
   --color-spire-energy: #5fb0e8;
   /* Combat stats: damage dealt, damage taken, HP a Buffer saved, HP healed. */
   --color-spire-dealt: #7fc4ef;
-  --color-spire-taken: #ef6a62;
+  --color-spire-taken: #ff8a80;
   --color-spire-saved: #8cc8ff;
   --color-spire-healed: #7fd47c;
+  /* Bars for damage taken are striped (spire-taken-stripe), as in the Damage Charts mod, so a red class colour
+     on the dealt side (Ironclad) never reads as taken. Text for damage taken is --color-spire-taken, a lighter salmon
+     (the mod's taken text) so it also reads apart from Ironclad's red dealt text. */
+  --color-spire-taken-stripe: #ff5555;
+  --color-spire-taken-stripe-dark: #5a1f22;
   --color-class-ironclad: #ec6a5e;
   --color-class-silent: #6fbf68;
   --color-class-defect: #5fb0e8;
@@ -51,4 +56,19 @@
   box-shadow:
     inset 0 0 0 1px var(--color-spire-panel-edge),
     0 0 0 1px var(--color-spire-bg);
+}
+
+/* A bar for damage taken: 135° stripes of --color-spire-taken-stripe and -dark, each band 0.1875rem (3px at the
+   default font size, so it grows with the user's text size). To change the band, set the --spire-stripe-band
+   variable; for a solid --color-spire-taken fill instead, set the --spire-taken-fill variable to none on any ancestor. */
+@utility spire-taken-stripe {
+  background-color: var(--color-spire-taken);
+  background-image: var(
+    --spire-taken-fill,
+    repeating-linear-gradient(
+      135deg,
+      var(--color-spire-taken-stripe) 0 var(--spire-stripe-band, 0.1875rem),
+      var(--color-spire-taken-stripe-dark) 0 calc(2 * var(--spire-stripe-band, 0.1875rem))
+    )
+  );
 }

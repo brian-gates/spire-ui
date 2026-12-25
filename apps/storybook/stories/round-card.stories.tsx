@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { LogRow } from "../../../registry/spire/game/log-row";
 import { RoundCard } from "../../../registry/spire/game/round-card";
 
@@ -44,3 +45,39 @@ export const ScaledFight: Story = {
   },
 };
 export const Collapsible: Story = { ...WithRows, args: { onToggle: () => {}, open: true, bodyId: "round-2-rows" } };
+/** An Ironclad's fight: dealt in the class red (`playerClass`), taken striped, so the two never read alike. */
+export const IroncladFight: Story = {
+  render: () => {
+    const rounds = [[18, 0], [12, 7], [26, 14], [9, 24]] as const;
+    return (
+      <div className="grid gap-3">
+        {rounds.map(([dealt, taken], i) => (
+          <RoundCard key={i} round={i + 1} dealt={dealt} taken={taken} scale={{ dealt: 26, taken: 24 }} playerClass="CHARACTER.IRONCLAD" />
+        ))}
+      </div>
+    );
+  },
+};
+/** The coming enemy turn (`forecast`): its round in gold, the loss with a true minus, a dashed, lightly hatched taken bar. */
+export const Forecast: Story = {
+  args: { round: 5, dealt: 20, taken: 6, scale: { dealt: 60, taken: 24 }, forecast: { round: 5, min: 12, max: 18, hidden: true }, playerClass: "CHARACTER.SILENT" },
+};
+export const ForecastSingle: Story = { args: { ...Forecast.args, forecast: { round: 5, min: 9 } } };
+export const ForecastBiggerThanScale: Story = { args: { ...Forecast.args, forecast: { round: 5, min: 40 } } };
+/** The forecast comes and goes; `forecast={null}` keeps its room, so the round's bar and rows below never move. */
+export const ForecastComesAndGoes: Story = {
+  render: () => {
+    const [on, setOn] = useState(true);
+    return (
+      <div className="grid gap-3">
+        <button type="button" onClick={() => setOn((v) => !v)} className="justify-self-start rounded-md border border-spire-panel-edge bg-spire-panel px-3 py-1 text-spire-ink">
+          {on ? "Hide forecast" : "Show forecast"}
+        </button>
+        <RoundCard round={5} dealt={20} taken={6} scale={{ dealt: 60, taken: 24 }} forecast={on ? { round: 5, min: 12, max: 18 } : null}>
+          <LogRow amount="6" tone="dealt" fraction={6 / 8}>Strike → Cultist</LogRow>
+          <LogRow amount="6" tone="taken" fraction={6 / 8}>Cultist</LogRow>
+        </RoundCard>
+      </div>
+    );
+  },
+};

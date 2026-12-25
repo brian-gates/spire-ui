@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { PlayerRow, type RunPlayerView } from "@spire/game/player-row";
 import { CardFrame } from "@spire/game/card-frame";
 import { GameCard } from "@spire/game/game-card";
@@ -79,6 +79,22 @@ const fightRounds: CombatLogRound[] = [
     ],
   },
 ];
+
+/** A current round whose forecast can be hidden and shown, to see that nothing moves. */
+function ForecastDemo() {
+  const [on, setOn] = useState(true);
+  return (
+    <div className="grid gap-2">
+      <RoundCard round={5} dealt={20} taken={6} scale={{ dealt: 60, taken: 24 }} playerClass="CHARACTER.SILENT" forecast={on ? { round: 5, min: 12, max: 18, hidden: true } : null}>
+        <LogRow amount="20" tone="dealt" fraction={1} playerClass="CHARACTER.SILENT">Dagger Spray → Cultist</LogRow>
+        <LogRow amount="6" tone="taken" fraction={6 / 20}>Cultist</LogRow>
+      </RoundCard>
+      <button type="button" data-testid="toggle-forecast" onClick={() => setOn((v) => !v)} className="justify-self-start rounded-md border border-spire-panel-edge bg-spire-panel px-3 py-1 text-sm text-spire-ink">
+        {on ? "Hide forecast" : "Show forecast"}
+      </button>
+    </div>
+  );
+}
 
 export function RunRowDemo() {
   return <RunRow run={run} />;
@@ -288,12 +304,12 @@ export const COMPONENTS: ComponentDoc[] = [
     ),
   },
   {
-    slug: "stat-tile", name: "StatTile", summary: "A combat total as a tinted tile: a muted label over a big number in its kind's colour. Unknown values render a question mark.",
-    usage: `<StatTiles label="Fight totals">\n  <StatTile label="Dealt" value={12} tone="dealt" />\n  <StatTile label="Taken" value={19} tone="taken" />\n  <StatTile label="Saved" value={11} tone="saved" />\n  <StatTile label="Healed" value={6} tone="healed" />\n</StatTiles>`,
+    slug: "stat-tile", name: "StatTile", summary: "A combat total as a tinted tile: a muted label over a big number in its kind's colour. Unknown values render a question mark. `playerClass` (a character id) draws a dealt tile in that class's colour, still at 4.5:1.",
+    usage: `<StatTiles label="Fight totals">\n  <StatTile label="Dealt" value={12} tone="dealt" playerClass="CHARACTER.IRONCLAD" />\n  <StatTile label="Taken" value={19} tone="taken" />\n  <StatTile label="Saved" value={11} tone="saved" />\n  <StatTile label="Healed" value={6} tone="healed" />\n</StatTiles>`,
     Demo: () => (
       <div className="max-w-xs">
         <StatTiles label="Fight totals">
-          <StatTile label="Dealt" value={12} tone="dealt" />
+          <StatTile label="Dealt" value={12} tone="dealt" playerClass="CHARACTER.IRONCLAD" />
           <StatTile label="Taken" value={19} tone="taken" />
           <StatTile label="Saved" value={11} tone="saved" />
           <StatTile label="Healed" value={6} tone="healed" />
@@ -302,29 +318,32 @@ export const COMPONENTS: ComponentDoc[] = [
     ),
   },
   {
-    slug: "source-bar", name: "SourceBar", summary: "A damage source: icon where there is art, name, bold amount and a thin bar underneath, coloured by side.",
-    usage: `<ul>\n  <SourceBar name="Strike" amount={6} fraction={6 / 8} icon={<SpireIcon id="CARD.STRIKE_IRONCLAD" size={22} />} />\n  <SourceBar name="Twig Slime (S)" amount={8} fraction={1} tone="taken" />\n</ul>`,
+    slug: "source-bar", name: "SourceBar", summary: "A damage source: icon where there is art, name, bold amount and a thin bar underneath, coloured by side. Taken bars are striped; `playerClass` draws dealt in the player's class colour.",
+    usage: `<ul>\n  <SourceBar name="Strike" amount={6} fraction={6 / 8} playerClass="CHARACTER.IRONCLAD" icon={<SpireIcon id="CARD.STRIKE_IRONCLAD" size={22} />} />\n  <SourceBar name="Twig Slime (S)" amount={8} fraction={1} tone="taken" />\n</ul>`,
     Demo: () => (
       <ul aria-label="Top sources" className="m-0 grid max-w-xs list-none gap-2.5 p-0">
-        <SourceBar name="Strike" amount={6} fraction={6 / 8} icon={strike} />
-        <SourceBar name="Lightning" amount={6} fraction={6 / 8} />
+        <SourceBar name="Strike" amount={6} fraction={6 / 8} icon={strike} playerClass="CHARACTER.IRONCLAD" />
+        <SourceBar name="Bash" amount={6} fraction={6 / 8} playerClass="CHARACTER.IRONCLAD" />
         <SourceBar name="Twig Slime (S)" amount={8} fraction={1} tone="taken" />
         <SourceBar name="Leaf Slime (S)" amount={3} fraction={3 / 8} tone="taken" />
       </ul>
     ),
   },
   {
-    slug: "round-card", name: "RoundCard", summary: "One combat round: its heading, dealt and taken totals, a bar split by their shares (or, with `scale`, taken and dealt either side of a line placed by the fight's biggest round each way), then its lines. `onToggle` makes it collapsible.",
-    usage: `<RoundCard round={2} dealt={3} taken={15}>\n  <LogRow amount="8" tone="taken" fraction={8 / 11}>Leaf Slime (M)</LogRow>\n</RoundCard>`,
+    slug: "round-card", name: "RoundCard", summary: "One combat round: its heading, dealt and taken totals, a bar split by their shares (or, with `scale`, taken and dealt either side of a line placed by the fight's biggest round each way), then its lines. `onToggle` makes it collapsible. Taken is striped and `playerClass` draws dealt in the class colour. `forecast` adds the coming enemy turn: its round in gold, the expected loss (`−12–18 +?`) and a dashed, lightly hatched taken bar at the same damage per pixel; `forecast={null}` keeps its room so nothing moves when it comes or goes.",
+    usage: `<RoundCard round={2} dealt={3} taken={15}>\n  <LogRow amount="8" tone="taken" fraction={8 / 11}>Leaf Slime (M)</LogRow>\n</RoundCard>\n\n// The current round, with the coming enemy turn.\n<RoundCard round={5} dealt={20} taken={6} scale={{ dealt: 60, taken: 24 }}\n  playerClass="CHARACTER.SILENT" forecast={{ round: 5, min: 12, max: 18, hidden: true }} />`,
     Demo: () => (
-      <RoundCard round={2} dealt={3} taken={15}>
-        <LogRow amount="11 saved" tone="saved" fraction={1}>Twig Slime (M)</LogRow>
-        <LogRow amount="8" tone="taken" fraction={8 / 11}>Leaf Slime (M)</LogRow>
-      </RoundCard>
+      <div className="grid gap-3">
+        <RoundCard round={2} dealt={3} taken={15}>
+          <LogRow amount="11 saved" tone="saved" fraction={1}>Twig Slime (M)</LogRow>
+          <LogRow amount="8" tone="taken" fraction={8 / 11}>Leaf Slime (M)</LogRow>
+        </RoundCard>
+        <ForecastDemo />
+      </div>
     ),
   },
   {
-    slug: "log-row", name: "LogRow", summary: "A combat log line as a table row: icon, text, amount and a bar in its own column, so bars never sit behind text. Narrow cards get a narrower bar.",
+    slug: "log-row", name: "LogRow", summary: "A combat log line as a table row: icon, text, amount and a bar in its own column, so bars never sit behind text. Narrow cards get a narrower bar. Taken bars are striped; `playerClass` (the dealer's character id) draws dealt in their class colour, for co-op logs.",
     usage: `<LogRow icon={<SpireIcon id="CARD.STRIKE_IRONCLAD" size={22} />} amount="6" tone="dealt" fraction={6 / 11}>\n  Strike → Leaf Slime (M)\n</LogRow>`,
     Demo: () => (
       <ol className="@container m-0 grid list-none p-0">
@@ -337,8 +356,20 @@ export const COMPONENTS: ComponentDoc[] = [
     ),
   },
   {
-    slug: "combat-log", name: "CombatLog", summary: "A whole combat log from plain data: a heading, then a RoundCard of LogRows per round.",
-    usage: `<CombatLog rounds={[{ round: 1, dealt: 9, taken: 4, rows: [\n  { key: 1, text: "Strike → Leaf Slime (M)", amount: "6", tone: "dealt", fraction: 6 / 11 },\n  { key: 2, text: "Twig Slime (S)", amount: "4", tone: "taken", fraction: 4 / 11 },\n] }]} />`,
-    Demo: () => <CombatLog rounds={fightRounds} headingLevel={3} />,
+    slug: "combat-log", name: "CombatLog", summary: "A whole combat log from plain data: a heading, then a RoundCard of LogRows per round. `variant=\"chronology\"` is the Damage Charts mod's log: one panel of collapsible round rows parted by hairlines, each with its written-out totals and the scaled bar from a shared centre line, \"Expand all\" / \"Collapse all\", an optional outcome line, and a round's `forecast` for the coming enemy turn.",
+    usage: `<CombatLog rounds={[{ round: 1, dealt: 9, taken: 4, rows: [\n  { key: 1, text: "Strike → Leaf Slime (M)", amount: "6", tone: "dealt", fraction: 6 / 11 },\n  { key: 2, text: "Twig Slime (S)", amount: "4", tone: "taken", fraction: 4 / 11 },\n] }]} />\n\n// One panel, collapsed by round, like the mod. The last round opens by default.\n<CombatLog variant="chronology" playerClass="CHARACTER.IRONCLAD" rounds={rounds}\n  outcome="Won in 3 rounds" />`,
+    Demo: () => (
+      <div className="grid gap-8">
+        <CombatLog rounds={fightRounds} headingLevel={3} />
+        <CombatLog
+          variant="chronology"
+          title="Chronology"
+          headingLevel={3}
+          playerClass="CHARACTER.IRONCLAD"
+          rounds={[...fightRounds, { round: 3, dealt: 11, taken: 0, rows: [{ key: 9, icon: strike, text: "Strike → Leaf Slime (M)", amount: "11", tone: "dealt", fraction: 1 }], forecast: { round: 3, min: 7, max: 10 } }]}
+          outcome="Fight in progress: round 3"
+        />
+      </div>
+    ),
   },
 ];
