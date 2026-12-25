@@ -288,12 +288,12 @@ export const COMPONENTS: ComponentDoc[] = [
     ),
   },
   {
-    slug: "stat-tile", name: "StatTile", summary: "A combat total as a tinted tile: a muted label over a big number in its kind's colour. Unknown values render a question mark.",
-    usage: `<StatTiles label="Fight totals">\n  <StatTile label="Dealt" value={12} tone="dealt" />\n  <StatTile label="Taken" value={19} tone="taken" />\n  <StatTile label="Saved" value={11} tone="saved" />\n  <StatTile label="Healed" value={6} tone="healed" />\n</StatTiles>`,
+    slug: "stat-tile", name: "StatTile", summary: "A combat total as a tinted tile: a muted label over a big number in its kind's colour. Unknown values render a question mark. `playerClass` (a character id) draws a dealt tile in that class's colour, still at 4.5:1.",
+    usage: `<StatTiles label="Fight totals">\n  <StatTile label="Dealt" value={12} tone="dealt" playerClass="CHARACTER.IRONCLAD" />\n  <StatTile label="Taken" value={19} tone="taken" />\n  <StatTile label="Saved" value={11} tone="saved" />\n  <StatTile label="Healed" value={6} tone="healed" />\n</StatTiles>`,
     Demo: () => (
       <div className="max-w-xs">
         <StatTiles label="Fight totals">
-          <StatTile label="Dealt" value={12} tone="dealt" />
+          <StatTile label="Dealt" value={12} tone="dealt" playerClass="CHARACTER.IRONCLAD" />
           <StatTile label="Taken" value={19} tone="taken" />
           <StatTile label="Saved" value={11} tone="saved" />
           <StatTile label="Healed" value={6} tone="healed" />
@@ -302,12 +302,12 @@ export const COMPONENTS: ComponentDoc[] = [
     ),
   },
   {
-    slug: "source-bar", name: "SourceBar", summary: "A damage source: icon where there is art, name, bold amount and a thin bar underneath, coloured by side.",
-    usage: `<ul>\n  <SourceBar name="Strike" amount={6} fraction={6 / 8} icon={<SpireIcon id="CARD.STRIKE_IRONCLAD" size={22} />} />\n  <SourceBar name="Twig Slime (S)" amount={8} fraction={1} tone="taken" />\n</ul>`,
+    slug: "source-bar", name: "SourceBar", summary: "A damage source: icon where there is art, name, bold amount and a thin bar underneath, coloured by side. Taken bars are striped; `playerClass` draws dealt in the player's class colour.",
+    usage: `<ul>\n  <SourceBar name="Strike" amount={6} fraction={6 / 8} playerClass="CHARACTER.IRONCLAD" icon={<SpireIcon id="CARD.STRIKE_IRONCLAD" size={22} />} />\n  <SourceBar name="Twig Slime (S)" amount={8} fraction={1} tone="taken" />\n</ul>`,
     Demo: () => (
       <ul aria-label="Top sources" className="m-0 grid max-w-xs list-none gap-2.5 p-0">
-        <SourceBar name="Strike" amount={6} fraction={6 / 8} icon={strike} />
-        <SourceBar name="Lightning" amount={6} fraction={6 / 8} />
+        <SourceBar name="Strike" amount={6} fraction={6 / 8} icon={strike} playerClass="CHARACTER.IRONCLAD" />
+        <SourceBar name="Bash" amount={6} fraction={6 / 8} playerClass="CHARACTER.IRONCLAD" />
         <SourceBar name="Twig Slime (S)" amount={8} fraction={1} tone="taken" />
         <SourceBar name="Leaf Slime (S)" amount={3} fraction={3 / 8} tone="taken" />
       </ul>
@@ -324,7 +324,7 @@ export const COMPONENTS: ComponentDoc[] = [
     ),
   },
   {
-    slug: "log-row", name: "LogRow", summary: "A combat log line as a table row: icon, text, amount and a bar in its own column, so bars never sit behind text. Narrow cards get a narrower bar.",
+    slug: "log-row", name: "LogRow", summary: "A combat log line as a table row: icon, text, amount and a bar in its own column, so bars never sit behind text. Narrow cards get a narrower bar. Taken bars are striped; `playerClass` (the dealer's character id) draws dealt in their class colour, for co-op logs.",
     usage: `<LogRow icon={<SpireIcon id="CARD.STRIKE_IRONCLAD" size={22} />} amount="6" tone="dealt" fraction={6 / 11}>\n  Strike → Leaf Slime (M)\n</LogRow>`,
     Demo: () => (
       <ol className="@container m-0 grid list-none p-0">

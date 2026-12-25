@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "../lib/cn";
-import { compactAmount, formatAmount } from "../lib/combat-tones";
+import { compactAmount, formatAmount, playerClassVars, TONE_BAR } from "../lib/combat-tones";
 
 export type HeadingLevel = 2 | 3 | 4 | 5 | 6;
 
@@ -18,6 +18,9 @@ export type HeadingLevel = 2 | 3 | 4 | 5 | 6;
  * left and dealt to the right, like negative and positive. The line sits where the two scales meet (24 taken
  * vs 154 dealt puts it 13% of the way across), so both sides are drawn at the same damage per pixel and the
  * line lines up in every round. The totals then read "taken · dealt", in the bar's order.
+ *
+ * Taken is drawn striped (the theme's spire-taken-stripe). `playerClass` (a character id) draws dealt in that
+ * class's colour, for the card and the rows inside it.
  */
 export function RoundCard(props: {
   round: number;
@@ -37,8 +40,10 @@ export function RoundCard(props: {
   bodyId?: string;
   /** What each side's full length stands for (taken left of the line, dealt right); also where the line sits. */
   scale?: { dealt: number; taken: number };
+  /** The player's character id ("CHARACTER.IRONCLAD"): dealt takes its class colour. */
+  playerClass?: string | null;
 }) {
-  const { round, children, headingLevel = 3, title, className, onToggle, bodyId } = props;
+  const { round, children, headingLevel = 3, title, className, onToggle, bodyId, playerClass } = props;
   const open = props.open ?? true;
   const dealt = Math.max(0, props.dealt);
   const taken = Math.max(0, props.taken);
@@ -84,6 +89,7 @@ export function RoundCard(props: {
   return (
     <section
       data-slot="round-card"
+      style={playerClassVars(playerClass)}
       className={cn("@container grid min-w-0 gap-1 rounded-lg border border-spire-panel-edge bg-spire-panel px-3 py-3 text-spire-ink", className)}
     >
       {onToggle ? (
@@ -113,16 +119,16 @@ export function RoundCard(props: {
       {scale ? (
         <div data-slot="round-split" data-scaled="" role="img" aria-label={label} className="mb-1.5 grid h-2 gap-0.5" style={{ gridTemplateColumns: `${takenScale}fr ${dealtScale}fr` }}>
           <div data-side="taken" className="flex justify-end overflow-hidden rounded-l-full bg-spire-bg">
-            {takenHalf > 0 && <div className="h-full rounded-l-full bg-spire-taken" style={{ width: `${takenHalf * 100}%` }} />}
+            {takenHalf > 0 && <div className={cn("h-full rounded-l-full", TONE_BAR.taken)} style={{ width: `${takenHalf * 100}%` }} />}
           </div>
           <div data-side="dealt" className="flex overflow-hidden rounded-r-full bg-spire-bg">
-            {dealtHalf > 0 && <div className="h-full rounded-r-full bg-spire-dealt" style={{ width: `${dealtHalf * 100}%` }} />}
+            {dealtHalf > 0 && <div className={cn("h-full rounded-r-full", TONE_BAR.dealt)} style={{ width: `${dealtHalf * 100}%` }} />}
           </div>
         </div>
       ) : (
         <div data-slot="round-split" role="img" aria-label={label} className="mb-1.5 flex h-2 overflow-hidden rounded-full bg-spire-bg">
-          {dealt > 0 && <div className="h-full bg-spire-dealt" style={{ width: `${dealtPct}%` }} />}
-          {taken > 0 && <div className="h-full bg-spire-taken" style={{ width: `${takenPct}%` }} />}
+          {dealt > 0 && <div className={cn("h-full", TONE_BAR.dealt)} style={{ width: `${dealtPct}%` }} />}
+          {taken > 0 && <div className={cn("h-full", TONE_BAR.taken)} style={{ width: `${takenPct}%` }} />}
         </div>
       )}
       {children != null && (

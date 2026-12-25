@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "../lib/cn";
-import { clampFraction, type CombatTone, TONE_AMOUNT, TONE_BAR } from "../lib/combat-tones";
+import { clampFraction, type CombatTone, playerClassVars, TONE_AMOUNT, TONE_BAR } from "../lib/combat-tones";
 
 /**
  * One combat log line as a table row: icon | text | amount (bold, right-aligned) | bar, the bar in its own
@@ -9,7 +9,8 @@ import { clampFraction, type CombatTone, TONE_AMOUNT, TONE_BAR } from "../lib/co
  * gradient) adds a thin stripe before the icon, e.g. the player's colour in co-op. The stripe sits 8px
  * left of the row, in its container's padding (RoundCard has 12px), so a bare list needs left padding.
  * Renders an `li`; place it inside RoundCard (or another `ol`/`ul`). Narrow containers get a narrower
- * bar column; a `@container` ancestor (RoundCard is one) sets the width it adapts to.
+ * bar column; a `@container` ancestor (RoundCard is one) sets the width it adapts to. A taken bar is striped;
+ * `playerClass` (the dealer's character id) draws a dealt bar in that class's colour, for co-op logs.
  */
 export function LogRow(props: {
   children?: ReactNode;
@@ -20,14 +21,17 @@ export function LogRow(props: {
   accent?: string;
   /** The bar's screen reader label; defaults to the share it shows. */
   barLabel?: string;
+  /** The dealer's character id ("CHARACTER.IRONCLAD"): dealt bars take its class colour. */
+  playerClass?: string | null;
   className?: string;
 }) {
-  const { children, amount, tone = "neutral", icon, accent, className } = props;
+  const { children, amount, tone = "neutral", icon, accent, playerClass, className } = props;
   const share = clampFraction(props.fraction ?? 0);
   const hasBar = amount != null && share > 0;
   return (
     <li
       data-slot="log-row"
+      style={playerClassVars(playerClass)}
       className={cn(
         "grid min-h-9 min-w-0 grid-cols-[1.875rem_minmax(0,1fr)_auto_3.5rem] items-center gap-x-2 border-t border-spire-panel-edge/50 py-1 text-sm",
         "@lg:grid-cols-[1.875rem_minmax(0,1fr)_5.5rem_minmax(6rem,15rem)] @lg:gap-x-3.5 @lg:text-base",

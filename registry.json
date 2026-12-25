@@ -7,7 +7,7 @@
       "name": "spire-theme",
       "type": "registry:theme",
       "title": "Spire theme",
-      "description": "Dark slate-teal palette, class and rarity colours, fonts, and panel/frame utilities.",
+      "description": "Dark slate-teal palette, class and rarity colours, fonts, the taken stripe, and panel/frame utilities.",
       "files": [
         {
           "path": "registry/spire/theme/spire.css",
@@ -523,7 +523,7 @@
       "name": "spire-combat-tones",
       "type": "registry:lib",
       "title": "Combat tones",
-      "description": "Shared colours for the combat stats components: dealt, taken, saved, healed.",
+      "description": "Shared colours for the combat stats components: dealt, taken (striped), saved, healed, and class colours for dealt.",
       "registryDependencies": [
         "https://brian-gates.github.io/spire-ui/r/spire-theme.json"
       ],
