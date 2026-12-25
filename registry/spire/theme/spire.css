@@ -59,8 +59,8 @@
 }
 
 /* A bar for damage taken: 135° stripes of --color-spire-taken-stripe and -dark, each band 0.1875rem (3px at the
-   default font size, so it grows with the user's text size). Set --spire-stripe-band to change the band, or
-   --spire-taken-fill: none on any ancestor for a solid --color-spire-taken fill instead. */
+   default font size, so it grows with the user's text size). To change the band, set the --spire-stripe-band
+   variable; for a solid --color-spire-taken fill instead, set the --spire-taken-fill variable to none on any ancestor. */
 @utility spire-taken-stripe {
   background-color: var(--color-spire-taken);
   background-image: var(
