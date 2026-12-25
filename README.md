@@ -59,6 +59,7 @@ Combat stats: StatTile, SourceBar, RoundCard, LogRow and CombatLog, coloured by 
 They follow the Damage Charts mod, so a fight looks the same in the game and on the web:
 
 - Bars for damage taken are striped at 135° (the theme's `spire-taken-stripe` utility; set `--spire-taken-fill: none` for a solid fill). HpBar's `loss` draws HP about to go the same way.
+- RoundCard's `forecast` draws the coming enemy turn as a dashed, lightly hatched taken bar with its round number in gold and the loss written with a true minus ("−12–18 +?"). `forecast={null}` keeps its room, so nothing moves when it comes or goes.
 - Damage dealt can take the player's class colour: pass `playerClass="CHARACTER.IRONCLAD"` to any combat component, or spread `playerClassVars(character)` on an ancestor. It sets `--color-spire-dealt` to the theme's `--color-class-*` token.
 
 Each component page in the docs lists its own install command.

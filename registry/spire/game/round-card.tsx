@@ -4,6 +4,45 @@ import { compactAmount, formatAmount, playerClassVars, TONE_BAR } from "../lib/c
 
 export type HeadingLevel = 2 | 3 | 4 | 5 | 6;
 
+/** The coming enemy turn's expected damage taken, from a forecast (the Damage Charts mod's, say). */
+export interface RoundForecast {
+  /** The round the enemy turn belongs to, shown in gold. */
+  round: number;
+  /** Expected damage taken; the low end of a range. */
+  min: number;
+  /** The high end of a range (default `min`). */
+  max?: number;
+  /** Some enemies hide their intent, so there may be more: the label ends "+?". */
+  hidden?: boolean;
+}
+
+const MINUS = "\u2212";
+const EN_DASH = "\u2013";
+const whole = (v: number | undefined) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0);
+
+/** A forecast's low and high end, whole and in order. */
+function forecastRange(f: RoundForecast): [number, number] {
+  const lo = whole(f.min);
+  return [lo, Math.max(lo, f.max === undefined ? lo : whole(f.max))];
+}
+
+/**
+ * A forecast as the mod writes it: a loss with the true minus sign (U+2212) and an en dash for a range, then
+ * "+?" for hidden intents: "−9", "−12–18", "−12–18 +?". Nothing to lose is "0" ("0 +?" with hidden intents).
+ */
+export function forecastText(f: RoundForecast): string {
+  const [lo, hi] = forecastRange(f);
+  const loss = hi === 0 ? "0" : `${MINUS}${formatAmount(lo)}${hi > lo ? `${EN_DASH}${formatAmount(hi)}` : ""}`;
+  return f.hidden ? `${loss} +?` : loss;
+}
+
+/** A forecast for screen readers: "Round 6 enemy turn: 12 to 18 damage expected, more from hidden intents". */
+export function forecastLabel(f: RoundForecast): string {
+  const [lo, hi] = forecastRange(f);
+  const amount = hi === 0 ? "no damage expected" : `${hi > lo ? `${formatAmount(lo)} to ${formatAmount(hi)}` : formatAmount(lo)} damage expected`;
+  return `Round ${whole(f.round)} enemy turn: ${amount}${f.hidden ? ", more from hidden intents" : ""}`;
+}
+
 /**
  * One combat round as a card: "Round N" in gold with "d dealt · t taken" on the right, a bar split by the
  * round's dealt and taken shares, then its lines (LogRow) in an `ol`. A `@container`, so the
@@ -21,6 +60,14 @@ export type HeadingLevel = 2 | 3 | 4 | 5 | 6;
  *
  * Taken is drawn striped (the theme's spire-taken-stripe). `playerClass` (a character id) draws dealt in that
  * class's colour, for the card and the rows inside it.
+ *
+ * `forecast` adds the coming enemy turn under the bar: its round number in gold, the expected loss ("−12–18 +?")
+ * and a taken bar with a dashed outline and a light hatch, from the same line at the same damage per pixel, with
+ * nothing on the dealt side. The range's sure part (up to `min`) is hatched more strongly than the rest. It is one
+ * labelled image for screen readers. A forecast always draws the scaled bar; pass `scale` so the line doesn't move
+ * as the forecast changes (without it the taken side is sized by the larger of the round's taken and the
+ * forecast). A forecast bigger than the scale fills its side and loses its outer edge, as if it ran on. Pass
+ * `forecast={null}` to keep the forecast's room while there is none, so one arriving or going moves nothing.
  */
 export function RoundCard(props: {
   round: number;
@@ -42,6 +89,8 @@ export function RoundCard(props: {
   scale?: { dealt: number; taken: number };
   /** The player's character id ("CHARACTER.IRONCLAD"): dealt takes its class colour. */
   playerClass?: string | null;
+  /** The coming enemy turn as a dashed bar; null keeps its room empty. */
+  forecast?: RoundForecast | null;
 }) {
   const { round, children, headingLevel = 3, title, className, onToggle, bodyId, playerClass } = props;
   const open = props.open ?? true;
@@ -51,7 +100,11 @@ export function RoundCard(props: {
   const total = dealt + taken;
   const dealtPct = total > 0 ? (dealt / total) * 100 : 0;
   const takenPct = total > 0 ? 100 - dealtPct : 0;
-  const scale = props.scale ?? null;
+  const forecast = props.forecast ?? null;
+  const hasForecastSlot = props.forecast !== undefined;
+  const [foreMin, foreMax] = forecast ? forecastRange(forecast) : [0, 0];
+  // A forecast (or its reserved room) always draws the scaled bar, so the two share the line.
+  const scale = props.scale ?? (hasForecastSlot ? { dealt, taken: Math.max(taken, foreMax) } : null);
   // Each side's share of its track, against its own scale (at most all of it); the tracks are sized by the
   // scales, so both sides are drawn at the same damage per pixel.
   const side = (v: number) => (Number.isFinite(v) && v > 0 ? v : 0);
@@ -131,11 +184,66 @@ export function RoundCard(props: {
           {taken > 0 && <div className={cn("h-full", TONE_BAR.taken)} style={{ width: `${takenPct}%` }} />}
         </div>
       )}
+      {hasForecastSlot && (
+        <RoundForecastBar
+          forecast={forecast}
+          columns={`${takenScale}fr ${dealtScale}fr`}
+          share={half(foreMax, takenScale)}
+          sure={foreMax > 0 ? foreMin / foreMax : 0}
+          capped={foreMax > takenScale}
+        />
+      )}
       {children != null && (
         <ol id={bodyId} hidden={onToggle ? !open : undefined} className="m-0 grid min-w-0 list-none p-0">
           {children}
         </ol>
       )}
     </section>
+  );
+}
+
+/**
+ * The coming enemy turn under a round's bar: a line with its round number in gold and the expected loss, over a
+ * dashed, lightly hatched taken bar in the same columns as the round's bar. With no forecast it keeps its room,
+ * invisible and hidden from screen readers, with the same text and bar so its height doesn't change.
+ */
+function RoundForecastBar(props: { forecast: RoundForecast | null; columns: string; share: number; sure: number; capped: boolean }) {
+  const { forecast, columns, share, sure, capped } = props;
+  const shown = forecast ?? { round: 0, min: 0 };
+  return (
+    <div
+      data-slot="round-forecast"
+      data-empty={forecast ? undefined : ""}
+      {...(forecast ? { role: "img", "aria-label": forecastLabel(forecast) } : { "aria-hidden": true })}
+      className={cn("mb-1.5 grid gap-1", !forecast && "invisible")}
+    >
+      <div className="flex min-w-0 items-baseline gap-x-2 text-sm">
+        <span className="font-spire-display font-bold text-spire-gold tabular-nums">{whole(shown.round)}</span>
+        <span className="min-w-0 flex-1 truncate text-spire-muted">Enemy turn</span>
+        <span data-slot="round-forecast-amount" className="font-spire-display shrink-0 font-bold whitespace-nowrap text-spire-taken tabular-nums">
+          {forecastText(shown)}
+        </span>
+      </div>
+      <div className="grid h-2 gap-0.5" style={{ gridTemplateColumns: columns }}>
+        <div data-side="taken" className="flex justify-end">
+          {forecast && share > 0 && (
+            <div
+              data-slot="round-forecast-bar"
+              data-capped={capped ? "" : undefined}
+              className={cn(
+                "relative h-full overflow-hidden rounded-l-full border border-dashed border-spire-taken",
+                capped && "rounded-l-none border-l-0",
+              )}
+              style={{ width: `${share * 100}%`, minWidth: 4 }}
+            >
+              {/* The light hatch: the range's sure part (up to min) at 40%, the rest of it at 20%. */}
+              {sure < 1 && <div data-slot="round-forecast-tail" className="spire-taken-stripe absolute inset-y-0 left-0 opacity-20" style={{ width: `${(1 - sure) * 100}%` }} />}
+              {sure > 0 && <div data-slot="round-forecast-sure" className="spire-taken-stripe absolute inset-y-0 right-0 opacity-40" style={{ width: `${sure * 100}%` }} />}
+            </div>
+          )}
+        </div>
+        <div data-side="dealt" />
+      </div>
+    </div>
   );
 }

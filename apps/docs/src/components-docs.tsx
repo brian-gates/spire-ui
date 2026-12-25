@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { PlayerRow, type RunPlayerView } from "@spire/game/player-row";
 import { CardFrame } from "@spire/game/card-frame";
 import { GameCard } from "@spire/game/game-card";
@@ -79,6 +79,22 @@ const fightRounds: CombatLogRound[] = [
     ],
   },
 ];
+
+/** A current round whose forecast can be hidden and shown, to see that nothing moves. */
+function ForecastDemo() {
+  const [on, setOn] = useState(true);
+  return (
+    <div className="grid gap-2">
+      <RoundCard round={5} dealt={20} taken={6} scale={{ dealt: 60, taken: 24 }} playerClass="CHARACTER.SILENT" forecast={on ? { round: 5, min: 12, max: 18, hidden: true } : null}>
+        <LogRow amount="20" tone="dealt" fraction={1} playerClass="CHARACTER.SILENT">Dagger Spray → Cultist</LogRow>
+        <LogRow amount="6" tone="taken" fraction={6 / 20}>Cultist</LogRow>
+      </RoundCard>
+      <button type="button" data-testid="toggle-forecast" onClick={() => setOn((v) => !v)} className="justify-self-start rounded-md border border-spire-panel-edge bg-spire-panel px-3 py-1 text-sm text-spire-ink">
+        {on ? "Hide forecast" : "Show forecast"}
+      </button>
+    </div>
+  );
+}
 
 export function RunRowDemo() {
   return <RunRow run={run} />;
@@ -314,13 +330,16 @@ export const COMPONENTS: ComponentDoc[] = [
     ),
   },
   {
-    slug: "round-card", name: "RoundCard", summary: "One combat round: its heading, dealt and taken totals, a bar split by their shares (or, with `scale`, taken and dealt either side of a line placed by the fight's biggest round each way), then its lines. `onToggle` makes it collapsible.",
-    usage: `<RoundCard round={2} dealt={3} taken={15}>\n  <LogRow amount="8" tone="taken" fraction={8 / 11}>Leaf Slime (M)</LogRow>\n</RoundCard>`,
+    slug: "round-card", name: "RoundCard", summary: "One combat round: its heading, dealt and taken totals, a bar split by their shares (or, with `scale`, taken and dealt either side of a line placed by the fight's biggest round each way), then its lines. `onToggle` makes it collapsible. Taken is striped and `playerClass` draws dealt in the class colour. `forecast` adds the coming enemy turn: its round in gold, the expected loss (`−12–18 +?`) and a dashed, lightly hatched taken bar at the same damage per pixel; `forecast={null}` keeps its room so nothing moves when it comes or goes.",
+    usage: `<RoundCard round={2} dealt={3} taken={15}>\n  <LogRow amount="8" tone="taken" fraction={8 / 11}>Leaf Slime (M)</LogRow>\n</RoundCard>\n\n// The current round, with the coming enemy turn.\n<RoundCard round={5} dealt={20} taken={6} scale={{ dealt: 60, taken: 24 }}\n  playerClass="CHARACTER.SILENT" forecast={{ round: 5, min: 12, max: 18, hidden: true }} />`,
     Demo: () => (
-      <RoundCard round={2} dealt={3} taken={15}>
-        <LogRow amount="11 saved" tone="saved" fraction={1}>Twig Slime (M)</LogRow>
-        <LogRow amount="8" tone="taken" fraction={8 / 11}>Leaf Slime (M)</LogRow>
-      </RoundCard>
+      <div className="grid gap-3">
+        <RoundCard round={2} dealt={3} taken={15}>
+          <LogRow amount="11 saved" tone="saved" fraction={1}>Twig Slime (M)</LogRow>
+          <LogRow amount="8" tone="taken" fraction={8 / 11}>Leaf Slime (M)</LogRow>
+        </RoundCard>
+        <ForecastDemo />
+      </div>
     ),
   },
   {
